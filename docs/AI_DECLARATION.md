@@ -13,6 +13,7 @@ are DD/MM/YYYY. The team member who owns each part answers for it.
 | FraudLM run 1: code, tests, plan, reviews, evaluation notes | `fraudllm/`, `tests/fraudllm/`, `docs/ARCHITECTURE_AND_LOGS.md` (FraudLM sections), `docs/submissions/reviews/` | Claude Code (Anthropic) | built FraudLM under Thông's direction | the files' original headers and the FraudLM team log |
 | FraudLM training data | rows with source `synthetic:generated-qa-v1` in `fraudllm/data/` | Claude (Anthropic) | wrote question paraphrases and concept answers | `fraudllm/data/DATA_CARD_notes.md`, `fraudllm/data/source_tag_migration.json` |
 | Restructure into this repository, 05/12/2026 | the whole repository | Claude Code (Anthropic) | moved the files, updated paths, wrote the new files | this restructure |
+| A2 report | `docs/submissions/HCMC_COS30049.2-Group1-A2_Report-2.pdf` | Claude Code (Anthropic) | drafted the text and built the Word file | Thông's decision, 07/11/2026 |
 
 ## 1. ML suite
 
@@ -58,7 +59,7 @@ reviewer); Thông approved the GPT-2 XL + LoRA route and each gate. This covers:
 | `tests/fraudllm/` | `test_chat.py`, `test_chat_facts.py`, `test_dataset.py`, `test_eval_job.py`, `test_eval_metrics.py`, `test_generate.py`, `test_gpt_model.py`, `test_guard.py`, `test_load_weights.py`, `test_lora.py`, `test_prompt.py`, `test_sft_data.py`, `test_train_sft.py`, `test_train_smoke.py` |
 
 **Run 2 (`xl_r16_multidata_5060_v1`, 07–08/11/2026).** Kha's changes in `fraudlm-v2-5060` (the multisource chat, the
-prediction registry and the RTX 5060 training) record no AI tool; see section 6.
+prediction registry and the RTX 5060 training) record no AI tool; see section 7.
 
 **Training data.** Rows whose `source` is `synthetic:generated-qa-v1` were written with Claude (Anthropic): question
 wording paraphrased from hand-written questions, and the concept answers in `fraudllm/preprocess_data/concepts.py`.
@@ -90,7 +91,13 @@ done with Claude Code:
 - the Architecture section of `docs/ARCHITECTURE_AND_LOGS.md` and the section "Datasets of the eight ML projects"
   in `docs/DISTRIBUTION.md`.
 
-## 5. AI models that are part of the work
+## 5. A2 report
+
+`docs/submissions/HCMC_COS30049.2-Group1-A2_Report-2.pdf`: Thông decided on 07/11/2026 that Claude Code would write
+the report text. Claude Code drafted it from the team's code outputs and notes and built the Word file (drafts v3 to
+v4.1, 07–08/11/2026). The team produced the final Word file and this PDF on 08/11/2026.
+
+## 6. AI models that are part of the work
 
 These are components of the project, not help with writing it.
 
@@ -100,7 +107,7 @@ These are components of the project, not help with writing it.
   Stanford Alpaca, whose answers were generated with OpenAI's text-davinci-003.
 - The classifiers and the clustering are the team's own models, trained on the eight datasets.
 
-## 6. Not recorded
+## 7. Not recorded
 
 - Which ML-suite files OpenAI Codex helped with (Kha).
 - Whether an AI tool helped with the FraudLM run-2 changes (Kha).
