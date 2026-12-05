@@ -86,7 +86,7 @@ The completed RTX run is `xl_r16_multidata_5060_v1`: 6,016 steps and final valid
 
 The current registry uses one frozen classifier per dataset. Model facts are read at runtime, not recalled from adapter weights. The completed adapter still contains older training facts; it has not been retrained on the refreshed data. The separate `train_rtx5060_final_models.json` configuration is for a future run.
 
-On the same original 500 validation rows, original/continued adapter losses are 0.327504/0.336809; on 422 overlap-screened rows they are 0.379331/0.390314. Lower is better, so this diagnostic does not show improvement. Full results and limitations are in [grounding status](../docs/ARCHITECTURE_AND_LOGS.md#final-grounding). Final code checks before the move into this repository: 436 passed, one optional reference test skipped on the Mac.
+On the same original 500 validation rows, original/continued adapter losses are 0.327504/0.336809; on 422 overlap-screened rows they are 0.379331/0.390314. Lower is better, so this diagnostic does not show improvement. Full results and limitations are in [grounding status](../docs/ARCHITECTURE_AND_LOGS.md#final-grounding). Final code checks before the move into this repository: 436 passed, one optional reference test skipped on the Mac. After the move (Windows, CPU, cached `gpt2-small` weights): 439 passed, 2 skipped (private generated data not installed; optional `transformers` reference test).
 
 ## Sources and limitations
 

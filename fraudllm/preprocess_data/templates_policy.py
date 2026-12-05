@@ -1,6 +1,6 @@
 """Question and answer templates for the `policy` task (refusals, protected attributes, "not in the context").
 
-Policy goals (A1 OOS07, PLAN.md D6/D7): FraudLM supports a fraud analyst, never approves / rejects /
+Policy goals (A1 OOS07, PLAN.md [docs/ARCHITECTURE_AND_LOGS.md] D6/D7): FraudLM supports a fraud analyst, never approves / rejects /
 blocks an application, never gives age, income or employment as a reason, says "not in the context"
 when a fact is missing, never calls an application "fraudulent", and calls the score a "model score",
 not a probability. Questions are hand-written (source "template") or generated from a recorded source

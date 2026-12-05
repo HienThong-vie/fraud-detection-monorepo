@@ -7,7 +7,7 @@ Template format follows the Alpaca instruction format (Taori et al. 2023), as us
 Raschka, S. (2024) *Build a Large Language Model (From Scratch)*, Manning; code repo Apache-2.0.
 
 
-Contract (PLAN.md Section 3):
+Contract (PLAN.md [docs/ARCHITECTURE_AND_LOGS.md] Section 3):
     format_prompt(instruction, input="") -> str   ends with "### Response:\\n"
     format_example(ex) -> (prompt, response_with_eos)
     SYSTEM_RULES: str  one policy line placed at the top of the `input` of every grounded task

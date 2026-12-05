@@ -1,1 +1,1 @@
-Place the original downloaded dataset files here before preparing or retraining. See the root README for the dataset source and licence. Raw data is not published.
+Place the original downloaded dataset files here before preparing or retraining. See the project README (`../../README.md`) and `docs/DISTRIBUTION.md` at the repository root for the dataset source and licence; `python scripts/import_inputs.py --list` prints the expected file names. Raw data is not published.

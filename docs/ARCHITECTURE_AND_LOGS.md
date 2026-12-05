@@ -1,4 +1,257 @@
-# TEAM_LOG (append only, newest at the bottom)
+# Architecture and logs
+
+This file explains how the repository fits together, then keeps the FraudLM build records that used to be separate files in the FraudLM repository: `PLAN.md`, `FINAL_GROUNDING.md` and `TEAM_LOG.md`. Those three sections are copied unchanged apart from their heading levels. Their paths use the folder names of the time (`utils/`, `training_model/`, `dataset/`, `checkpoint/`, `chat_multisource.py` and so on); [MIGRATION_MAP.md](MIGRATION_MAP.md) gives the new place of every file.
+
+## Architecture
+
+### Parts
+
+| Part | What it holds | Environment |
+|---|---|---|
+| `projects/<dataset>/` | One folder per dataset (BAF, IEEE-CIS, PaySim, Sparkov, BankSim, ULB, Elliptic, Fraud Detection Handbook): its own Python package in `models/<package>/`, launchers (`train.py`, `cluster.py`, `predict.py`), the frozen checkpoint in `models/checkpoints/`, data folders, experiment results, examples and docs | `fraudsuite` (root `environment.yml`) |
+| `ml_core/` | Code shared by the eight projects: `training/` (data preparation, the versioned supervised searches, clustering), `app.py` + `dashboard/` (API and web page), `predict.py` (command-line scoring), `utils/` (model worker, verification scripts) and `paths.py` (every folder location) | `fraudsuite` |
+| `fraudllm/` | FraudLM: GPT-2 XL with a LoRA adapter that explains the classifiers' outputs | `fraudlm2` (`fraudllm/environment.yml`) |
+| `configs/` | `datasets_registry.json` (dashboard registry), `final_models.json` (the frozen champion of each dataset), `fraudllm/` (prediction registry, training settings), `device_profiles/` (FraudLM device profiles) | — |
+| `scripts/` | `import_inputs.py`, `verify_manifests.py`, `run_tests.py`, and per-dataset download scripts in `scripts/<dataset>/` | either |
+| `tests/` | `ml/` (frozen release), `projects/<dataset>/` (each package), `analysis/` (BAF notebooks), `fraudllm/` | per group |
+| `docs/` | This file, the teacher guide, distribution and licences, the migration map, submissions and reviews | — |
+
+### Serving a prediction
+
+1. The dashboard (`ml_core/dashboard/index.html`) or `ml_core/predict.py` calls `ml_core/utils/runtime.py`.
+2. `runtime.execute` starts `python ml_core/utils/worker.py <dataset> <variant> <FPR budget> ...` as a separate process, with `projects/<dataset>/models` and `ml_core/training` on `PYTHONPATH` and `projects/<dataset>/` as working directory.
+3. The worker loads the checkpoint named in `configs/final_models.json` (or another experiment's champion when another variant is chosen), scores the records and returns the score, the threshold for the chosen FPR budget and the review label.
+
+The separate process is needed for two reasons. Four projects (Sparkov, BankSim, ULB, Elliptic) ship different packages with the same name, `fraudbench`, so one Python process cannot import two of them. And the saved models refer to helper classes by their top-level module names (`upgrade_support`, `supervised_support`, `clustering`, `ai4cyber.data`, `fraudbench.data`), so those modules must be importable under exactly these names. `projects/<dataset>/app.py` serves one dataset by setting `FRAUD_SUITE_DATASETS`.
+
+### Training a model
+
+`projects/<dataset>/models/train.py` runs the experiment selected for that dataset in `ml_core/training/` (`feature_policy_search.py`, `fit_balance_search.py` or `priority_search.py`). The script reads the raw files from `projects/<dataset>/data/raw/`, caches prepared tables in `data/prepared/`, and writes a versioned folder in `results/` (`report.json`, the four fitted families, `champion.joblib`, charts and test predictions). `configs/final_models.json` names the frozen champion of each dataset with its checksum and operating points. `cluster.py` runs `ml_core/training/clustering.py` the same way; clustering is exploratory and separate from classification. The original standalone pipeline of each dataset is still available through `models/preprocess.py`, `models/evaluate.py` and the package's own modules; its outputs are in `results/legacy/`.
+
+### Grounding FraudLM on the classifiers
+
+`configs/fraudllm/prediction_sources.json` lists one frozen classifier per dataset: model, experiment, checksum, threshold, test metrics and the prediction file (`fraudllm/data/final_predictions/<dataset>.csv`, private). `fraudllm/preprocess_data/build_multisource_sft.py` turns those files into a prediction store and instruction data (`fraudllm/data/final_v2/`). At run time `fraudllm/chat.py` looks a case up in the store and puts the classifier's score, threshold and observed input values into the prompt; the question and answer guards in `fraudllm/core/` refuse decision requests and protected attributes and check numbers against the context. Model facts come from the registry at run time, not from the adapter weights. The run-1 chat (`fraudllm/chat_run1.py`) is the original BAF demo.
+
+### Path rules
+
+- ML code finds folders only through `ml_core/paths.py` (`paths.project(ds)`, `paths.results(ds)`, `paths.raw_data(ds)`, ...).
+- Dataset packages keep their original relative paths (`configs/training.json`, `data/raw`, ...); they run with `projects/<dataset>/` as working directory.
+- FraudLM paths are relative to `fraudllm/`; its shared settings are in `../configs/fraudllm/` and `../configs/device_profiles/`.
+- Raw data, prepared caches, final-model CSV exports, row-level predictions and model weights stay out of Git (`.gitignore`, `fraudllm/.gitignore`); `scripts/import_inputs.py` puts supplied files in place and `scripts/verify_manifests.py` checks them.
+
+### Changes to recorded files
+
+- `configs/final_models.json` merges the eight branch files; only the `checkpoint` paths changed (`evaluation/<ds>/...` became `projects/<ds>/results/...`). Checksums and metrics are unchanged.
+- `configs/fraudllm/prediction_sources.json` changed only in its `prediction_file` paths (`preprocessed/` became `data/`). Its SHA-256 was `cf02eeb9…` before and is `45607064…` now; `registry_sha256` values recorded before the move refer to the earlier bytes. Its `frozen_registry_sha256` field is a historical record and is not checked by any code.
+- The FraudLM Kaggle bundles (`fraudllm/kaggle/*_bundle.py`) were rebuilt with `make_bundle.py` because the bundled modules moved to `core/`. `fraudllm/kaggle/kernels/` keeps the files that actually ran on Kaggle.
+
+## FraudLM build plan
+
+*From `PLAN.md` in the FraudLM repository. Original title: FraudLM v2 (GPT-2 route): build plan*
+
+Owner: Thông (106212681). Historical build plan created Fri 06/11/2026 03:55 (UTC+7).
+Current device setup and operational commands are in `DEVICE_GUIDE.md` and `DEVELOPMENT.md`.
+
+Hard deadline: A2 submission Sun 08/11 23:59 (team target 20:00). Report freeze Sat 07/11 20:00.
+The A2 core (classifier + clustering) always has priority; this LLM is the HD "additional ML" extra.
+
+---
+
+### 1. Decisions (LOCKED = ask Thông before changing)
+
+| # | Decision | Status |
+|---|---|---|
+| D1 | Route = Raschka (2024) pipeline: own GPT-2 architecture code (Stage 1) → load OpenAI GPT-2 pretrained weights, **no pretraining** (Stage 2) → **LoRA instruction fine-tuning** (Stage 3). No classifier fine-tuning. | LOCKED |
+| D2 | Base model **GPT-2 XL (1558M)**. Fallback **GPT-2 Large (774M)**, then Medium (355M), chosen only by the G2 feasibility gate. Same code, config switch only. | LOCKED (fallback by gate) |
+| D3 | Model code is ours in plain PyTorch. `transformers` model classes / `AutoModel` / `peft` are **not** allowed in `src`. `transformers` may be used **only inside a test** to check our logits against a reference. | LOCKED |
+| D4 | Tokenizer = `tiktoken` "gpt2" (50,257 tokens, EOS `<|endoftext|>` id 50256). Context 1,024 tokens. | LOCKED |
+| D5 | Fine-tuning data = Alpaca-style JSON (Section 4). **The old "no LLM-generated data" rule is dropped (Thông, 06/11).** Use whatever gives the best data; record the origin of every example in its `source` field. | LOCKED |
+| D6 | Product: single-turn terminal chatbot that explains a classifier result and answers banking/fraud questions for a **fraud analyst**. Decision support only: never approves, rejects or blocks (OOS07). UI is A3. | LOCKED |
+| D7 | Never use `customer_age`, `income`, `employment_status` (or `x1`, `x2`, `month`, `device_fraud_count`) as a reason in any data, prompt or answer. | LOCKED |
+| D8 | Name: **FraudLM**. Do not reuse another team's product name, code or data files. | LOCKED |
+| D9 | G2 result (06/11, Kaggle T4): **GPT-2 XL**, fp32 base, gradient checkpointing on, micro-batch 4 × accum 2, lr 1e-4, r16/α32, 2 epochs (775 tok/s, peak 10.75 GB, projected 2.18 h). | DECIDED by G2 |
+| D10 | F10 age proxy `date_of_birth_distinct_emails_4w`: **kept** as an explanation factor (it is a real model input); reported as a limitation (Spearman −0.456 with age). Decided by the lead under Thông's delegation 06/11; Thông may overturn (rebuild + retrain). | DECIDED (lead) |
+| D11 | Kaggle runs require explicit owner approval before publication through the Kaggle CLI. | DECIDED |
+
+---
+
+### 2. Folder layout and ownership (only the owner writes in a folder)
+
+```
+llm_ver2/
+  PLAN.md, DEVELOPMENT.md, TEAM_LOG.md  development notes and technical history
+  environment.yml, README_dev.md      lead
+  training_model/
+    gpt_model.py                      model-builder
+    lora.py                           model-builder
+    train_sft.py, sft_data.py         trainer
+  utils/
+    load_gpt2_weights.py, generate.py model-builder
+    prompt.py                         data-builder   (the ONE prompt template; everybody imports it)
+    guard.py                          chat-builder
+  preprocess_data/                    data-builder   (scripts that build the dataset)
+  preprocessed/                       data-builder   (intermediate tables, e.g. ml_scores.csv)
+  dataset/                            data-builder   (final Alpaca JSON splits + DATA_CARD notes)
+  kaggle/                             trainer        (notebook / kernel script + metadata, no secrets)
+  checkpoint/                         trainer        (gitignored weights; pretrained cache under checkpoint/pretrained/)
+  evaluation/                         evaluator      (scripts, results JSON/CSV, figures)
+  chat.py                             chat-builder
+  tests/                              each owner writes tests for its own module (test_<module>.py)
+  reviews/                            reviewer       (one review file per gate)
+```
+
+---
+
+### 3. Interface contracts (do not change a signature without the lead's OK; log it in TEAM_LOG.md)
+
+**Model (`training_model/gpt_model.py`)**
+- `GPT_CONFIGS: dict[str, dict]` keys `"gpt2-small" | "gpt2-medium" | "gpt2-large" | "gpt2-xl"`; each dict has
+  `vocab_size=50257, context_length=1024, emb_dim, n_heads, n_layers, drop_rate, qkv_bias=True`.
+- `class GPTModel(nn.Module)`: `__init__(cfg: dict)`, `forward(idx: LongTensor[B,T]) -> logits FloatTensor[B,T,V]`.
+  Tied output head is allowed (GPT-2 ties `wte` and the head).
+- Optional `gradient_checkpointing: bool` attribute (trainer may need it on a 16 GB T4).
+
+**Weights (`utils/load_gpt2_weights.py`)**
+- `load_pretrained_gpt2(size: str, cache_dir="checkpoint/pretrained", device="cpu", dtype=torch.float32) -> GPTModel`
+  Downloads OpenAI GPT-2 weights (safetensors from the Hugging Face hub repo `openai-community/<size>`, via
+  plain HTTP or `huggingface_hub`), maps them into `GPTModel` (split `c_attn` into Q/K/V, transpose Conv1D weights),
+  and asserts every parameter was filled.
+
+**Generation (`utils/generate.py`)**
+- `generate(model, idx, max_new_tokens, context_size=1024, temperature=0.0, top_k=None, eos_id=50256) -> LongTensor`
+- `text_to_ids(text) -> LongTensor[1, T]` (batch dim added, Raschka style; **`len()` of it is 1, not the token
+  count**: use `.shape[1]`) / `ids_to_text(ids)` with tiktoken gpt2, single row only (ValueError for B>1).
+  Decode generated tokens with `ids_to_text_until_eos(ids_row, eos_id=50256)`; pass only the generated part
+  (batched generation pads finished rows with EOS).
+- Dtype rule (G1 review): load the base in its final dtype via `load_pretrained_gpt2(dtype=...)` **before**
+  `apply_lora`; never `.half()`/`.to(dtype)` after it (that casts the LoRA params). Loss on `logits.float()`.
+  Merge LoRA in fp32, then cast; or keep the adapter unmerged.
+
+**LoRA (`training_model/lora.py`)**
+- `apply_lora(model, rank: int, alpha: float, targets=("attn", "ff")) -> int` (freezes base, returns trainable count)
+- `lora_state_dict(model) -> dict` (adapter weights only), `load_lora(model, state_dict)`, `merge_lora(model)`.
+
+**Prompt (`utils/prompt.py`)**, Alpaca template, the only place it is defined:
+```
+Below is an instruction that describes a task. Write a response that appropriately completes the request.
+
+### Instruction:
+{instruction}
+
+### Input:
+{input}          <- whole "### Input:" block omitted when input is empty
+
+### Response:
+{output}<|endoftext|>
+```
+- `format_prompt(instruction: str, input: str = "") -> str` (ends with `"### Response:\n"`)
+- `format_example(ex: dict) -> tuple[str, str]` returns (prompt, response_with_eos).
+- `SYSTEM_RULES: str` short policy line placed at the top of every `input` for grounded tasks.
+
+**Dataset (`dataset/`)**: `fraudlm_sft_train.json`, `fraudlm_sft_val.json`, `fraudlm_sft_test.json`
+- JSON list of `{"id", "instruction", "input", "output", "task", "source"}`.
+  `task` ∈ `explain_score | dataset_fact | policy | banking_qa | general`; `source` = origin (dataset name +
+  licence, `template`, or `llm:<model>`).
+- Every prompt+response ≤ 1,024 tokens (target ≤ 512). Test split also holds unseen question phrasings.
+
+**ML grounding table (`preprocessed/ml_scores.csv`)**, built by data-builder from the team repo outputs:
+- `app_id, month, score, threshold, flagged, label, top_factors` (`top_factors` = JSON list of
+  `{"feature","direction","contribution"}`, **non-protected features only**).
+- LLM training examples use **development months 0–5 rows only**; test months 6–7 rows are for the demo/evaluation.
+
+**Checkpoints (`checkpoint/<run_id>/`)**: `lora_adapter.pt`, `run_config.json`, `train_log.csv`
+(`step, epoch, train_loss, val_loss, lr, tokens_seen, elapsed_s`), `samples.txt` (generations each eval).
+
+---
+
+### 4. Fine-tuning data mix (data-builder decides the final sizes after G2 gives the throughput)
+
+| Task | How it is made | Why |
+|---|---|---|
+| `explain_score` | Programmatic from `ml_scores.csv`: context (score, threshold, flagged, top non-protected factors) in `input`; many question phrasings (hand-written + LLM paraphrases); answers built from templates so **numbers are exact** | Core skill, faithful numbers |
+| `dataset_fact` | Programmatic from `../reports/tables/*.csv` (EDA) and repo metrics | "What does the data show" with exact numbers |
+| `policy` | Templates + paraphrases: refuse approve/reject/block; never cite protected attributes; say "not in the context" | Safety, OOS07 |
+| `banking_qa` | Public banking customer-support / fraud Q&A datasets (licence checked, recorded) | Banking knowledge |
+| `general` | Small share of a public instruction set (e.g. Alpaca-cleaned / Dolly) | Keep it fluent |
+
+Starting target: 8k–15k train examples, 500 val, 500 test. Check against the G2 time estimate.
+
+---
+
+### 5. Build order and gates (a step starts only when the gate before it is PASSED by reviewer)
+
+| Gate | Deliverable | Owner | Pass condition | Target |
+|---|---|---|---|---|
+| G0 | Scaffold, `environment.yml`, conda env builds | lead | `python -c "import torch, tiktoken, safetensors"` works | Fri 05:00 |
+| G1 | Stage 1 model + weight loading + generation + LoRA | model-builder | Tests: shapes, causal mask, **GPT-2 small loss on a fixed paragraph in 3–4.5 (random ≈ 10.8)**, coherent greedy text from "Every effort moves you", LoRA leaves base frozen and `merge_lora` gives same logits | Fri 08:00 |
+| G2 | Kaggle feasibility | trainer (+ Thông runs on Kaggle) | XL loads on T4/P100, 20 LoRA steps run, peak memory and s/step logged → projected full-run time ≤ 5 h, else drop to Large | Fri 10:00 |
+| G3 | Dataset v1 | data-builder | Schema valid, no protected-attribute reasons, token lengths OK, splits disjoint, sources/licences listed | Fri 11:00 |
+| G4 | Training script + full Kaggle run | trainer | Masked loss (prompt tokens = −100), resumable checkpoints, val loss falls; run finished | Fri 20:00 (retry window to Sat 06:00) |
+| G5 | Evaluation + chat demo | evaluator, chat-builder | Metrics on test split vs baselines (B0 template responder, B1 base GPT-2 without fine-tune); `python chat.py` works on a test-month application | Sat 14:00 |
+| G6 | Final audit | reviewer | All rules in Section 6 hold; numbers in results files match what the report will quote | Sat 18:00 |
+
+**Status 06/11 ~16:00:** G0–G4 PASS. G5 and G6 PASS WITH FIXES (`reviews/G5_G6_review.md`, non-blocking).
+Run `xl_r16_v1` trained (Kaggle `fraudlm-train` v1) and evaluated (Kaggle `fraudlm-eval` v1).
+
+---
+
+### 6. Development conventions
+
+1. Read `PLAN.md` and the last 30 lines of `TEAM_LOG.md` before starting. Write only in folders you own.
+2. Each code file starts with a header: purpose, author "FraudLM v2 team (COS30049.2-1)", "Architecture follows
+   Raschka, S. (2024) *Build a Large Language Model (From Scratch)*, Manning; code repo Apache-2.0" where it applies.
+3. Comments explain *why*, short and plain. Thông must be able to explain every line in a demo.
+4. Test on CPU with `gpt2-small` and tiny data before anything goes to Kaggle. Long jobs: resumable, log to disk, print ETA, fail loudly.
+5. Seed 42 everywhere. Never touch test months 6–7 for any training decision.
+6. Never write secrets (Kaggle token, HF token) into any file, log or message. Never run `kaggle kernels push`
+   or any upload without Thông's explicit OK in the conversation.
+7. Record completed work in `TEAM_LOG.md`: time, role, changes, files, test results and open issues.
+8. No prose for the submitted report/README; give facts, numbers and bullet notes. Thông writes the sentences.
+
+## Final grounding
+
+*From `FINAL_GROUNDING.md` in the FraudLM repository. Original title: Final model grounding*
+
+The prediction registry now points to one frozen, validation-selected classifier per source. The headline review threshold targets 5% FPR on calibration data; actual test FPR can differ. Test results are exploratory because the periods were inspected repeatedly.
+
+Local `dataset_final_v2/` contains 4,000 sampled prediction contexts from eight sources, capped at 500 per source, plus the original instruction data in its SFT splits. Model-fact targets are omitted. The earlier 40,000-case `dataset_final/` is preserved for reproducibility. Inputs exclude target labels. Available input signals are not causal explanations or model attributions. Elliptic results are offline AML results, not a validated live banking service.
+
+The rebuilt splits contain 15,621 training, 613 validation and 598 test rows. Original contexts exposed during the completed run are excluded from validation (78 rows) and test (90 rows). These are conservative application/context checks, not proof of globally independent entities. The training split has no dropped or truncated examples at the configured 384-token cap.
+
+The existing adapter has **not** been retrained on these refreshed contexts. The previous registry is preserved as `configs/prediction_sources_legacy.json` for reproducibility. Generated data and private answer logs are intentionally not tracked.
+
+### Run
+
+Use the existing environment and the arguments documented by `python chat_multisource.py --help`. Its default prediction store is now `dataset_final_v2/prediction_store.jsonl`. Supply that local directory separately when cloning; it is not on GitHub. `facts <dataset_id>` reads current model settings directly from the registry.
+
+For a separate future training run, use `configs/rtx5060_final_models.json` with the existing training entry point. This starts from the completed adapter but writes a new checkpoint directory. It does not overwrite the old run. Check the training script's `--help` before launching on the PC.
+
+### Evaluation scope and limitations
+
+`evaluation/continued_adapter/summary.json` records actual generation on 32 fixed, outcome-balanced examples from the original run's instruction holdout. All 32 repeated the score, threshold and flag correctly under automatic string checks. This is not population accuracy, semantic advice quality, or proof of improvement over the previous adapter; underlying entity overlap is not fully ruled out.
+
+`evaluation/refreshed_context_probe/summary.json` records eight refreshed-context smoke cases: score and threshold repetition were 6/8; flag correctness was 7/8. These historical results used the earlier guard. Manual review found an invented Elliptic case number, an unsupported BankSim explanation and an unsafe ULB safety claim. The strengthened guard now checks shared answer rules, explicit case IDs, contradictory flags and unsupported safety guarantees. `evaluation/guard_recheck.json` separately records replay of saved raw answers; it is a known-answer regression check, not a new blind evaluation. Do not use the adapter autonomously for financial decisions.
+
+`evaluation/original_validation_comparison.json` is complete for both adapters. Response-token-weighted cross-entropy, lower is better:
+
+| Adapter | Original 500 validation rows | Overlap-screened 422 rows |
+|---|---:|---:|
+| Original `xl_r16_v1` | 0.327504 | 0.379331 |
+| Continued `xl_r16_multidata_5060_v1` | 0.336809 | 0.390314 |
+
+Both use FP32 merged adapters, the same data and masking, micro-batch one, max length 1024 and EOS targets. Run 2 is slightly worse on this diagnostic; the 0.0589 templated-set loss does not establish improved original-task ability. `evaluation/original_holdout_audit.json` records screening of the original test split; private retained rows are under `.private/evaluation/clean_original/`. Broad semantic skill retention and independent entity-level evaluation remain unfinished.
+
+The public summaries contain no raw case input records. Raw generated answers remain private under `.private/evaluation/`. The existing CUDA strict-repeat reproducibility discrepancy remains unresolved; these checks used CPU inference on the Mac.
+
+### Verification
+
+Focused code, guard, dataset and resume checks passed on the Mac. A native CPU crash in single-token generation was resolved by allocating owned storage for the tied embedding/output matrix rather than retaining mapped-file storage. All 33 chat tests subsequently passed, including real small-model integration checks. Strict CUDA resume repeatability remains a separate unresolved limitation.
+
+Final suite: 436 passed, one optional Transformers reference test skipped. Device routing/configuration is covered; fresh RTX 5060 execution was not performed on this Mac.
+
+## FraudLM team log
+
+*From `TEAM_LOG.md` in the FraudLM repository. Original title: TEAM_LOG (append only, newest at the bottom)*
 
 Format: `YYYY-MM-DD HH:MM | role | gate | what was done | files | tests | open issues`
 
@@ -36,7 +289,7 @@ Format: `YYYY-MM-DD HH:MM | role | gate | what was done | files | tests | open i
 2026-11-06 11:00 | trainer | G5 eval bundle | kaggle/eval_job.py (finds checkpoint/<run_id>/lora_adapter.pt + run_config.json and fraudlm_sft_test.json under /kaggle/input/**; runs evaluation/run_eval.main for b0,ft,b1 x test,demo67 in that order with --resume; base_dtype from run_config (fp32 for xl_r16_v1; auto=fp16 CUDA/fp32 CPU if trained fp16), adapter fp32 unmerged; --max_hours guard wraps run_eval.generate_answer (raises between rows; run_eval writes each row to .partial.jsonl); restores earlier version's evaluation/results/* from /kaggle/input and skips finished splits; prints s/row at rows 1 and 3 + run_eval ETA; loss curve from train_log.csv, bars per split, FT examples.md, eval_status.json; all options are CLI flags (script kernel argv), exits 0 on Kaggle); make_bundle.py: 3rd bundle eval (14 modules incl. evaluation/*, purge list + evaluation), unchanged-bundle check keeps a file byte-identical when only the time stamp would change; kaggle/eval_bundle.py (2,662 lines); RUNBOOK_G5.md (lead CLI route with kernel-metadata kernel_sources fraudlm-train + dataset fraudlm-sft-v1-1, Thông web-UI route, first-10-min checks, outputs, resume, time ESTIMATE); RUNBOOK_G4 dataset step = 4 files. --eval_after in train_bundle NOT done (train_sft frozen while the run is live; not trivial). Incident: at ~11:00 I accidentally regenerated train_bundle.py/feasibility_bundle.py (timestamp line only); both restored byte-identical (train = pushed kernel file, sha1 6524f5c7...). | kaggle/eval_job.py, kaggle/eval_bundle.py, kaggle/make_bundle.py, kaggle/RUNBOOK_G5.md, kaggle/RUNBOOK_G4.md, tests/test_eval_job.py | eval bundle CPU (gpt2-small, dummy r4 adapter, --limit 3, argv-prefixed script): 6 result files + 3 figures, DONE 0.5 min, ~1-2.6 s/row; time-limit-mid-split + resume test OK; pytest tests -q 364 passed | Lead: train_sft.py exits 3 on time_limit / 2 on NaN when run as a script kernel -> Kaggle marks the version failed (output kept?). Not hit at 2.2 h projected; fix after the run.
 2026-11-06 11:00 | lead | G4/G5 | Trainer eval bundle accepted (kaggle/eval_job.py, eval_bundle.py, RUNBOOK_G5.md; 364 tests). Train bundle restored byte-identical to the pushed kernel after an accidental regenerate (only timestamp changed; make_bundle now skips timestamp-only changes). Script kernels buffer stdout, so kernels logs is empty while running: future kernels get line-buffered stdout in the wrapper. Deferred to after this run: train_sft exits 0 on Kaggle for time_limit/NaN stops (currently 3/2 → version marked failed). | — | — | —
 
-## Fri 06/11 13:15 — lead — G4 full run finished; G5 eval pushed
+### Fri 06/11 13:15 — lead — G4 full run finished; G5 eval pushed
 - Kaggle `chunghinthng/fraudlm-train` v1 COMPLETE at ~13:11 (pushed ~10:55). run_id `xl_r16_v1`, gpt2-xl, r16/α32, 2 epochs, 3,000 steps, 4,908,278 tokens, 8,139 s (2.26 h). nan_skipped 0, amp_skipped 0.
 - Val-subset loss: step 0 2.0131 → 200 0.5881 → 1000 0.4033 → 2000 0.3634 → 3000 0.3434 (falls at every eval). Final full val loss (500 rows) 0.3275. **G4 pass condition "val loss falls; run finished" met** (source: `checkpoint/xl_r16_v1/run_summary.json`, `train_log.csv`).
 - samples.txt step 3000: explain_score identical to reference; policy refusal correct with exact score 0.9086 / threshold 0.7462; banking_qa fluent.
@@ -44,7 +297,7 @@ Format: `YYYY-MM-DD HH:MM | role | gate | what was done | files | tests | open i
 - Pushed eval kernel `chunghinthng/fraudlm-eval` v1 at 13:13 (kernel_sources fraudlm-train, dataset fraudlm-sft-v1-1). Status RUNNING.
 - Local CPU smoke test of `chat.py --size gpt2-xl --adapter checkpoint/xl_r16_v1/lora_adapter.pt` started (downloads XL weights first).
 
-## Fri 06/11 13:34 — lead — local chat demo with the trained XL adapter: PASS
+### Fri 06/11 13:34 — lead — local chat demo with the trained XL adapter: PASS
 - `.venv/Scripts/python chat.py --size gpt2-xl --adapter checkpoint/xl_r16_v1/lora_adapter.pt --once ...` exit 0. Transcript: `checkpoint/xl_r16_v1/local_chat_smoke.txt`.
 - First load 1,140 s (includes the one-time ~6 GB XL weight download to checkpoint/pretrained/gpt2-xl); answers 14.6–21.6 s each on CPU fp32.
 - explain 795470 (test month 6): score 0.7137 < 0.7462, not flagged; factors housing status BA, device OS windows (raise), months at previous address 27 (lowers): all numbers match the context.
@@ -52,7 +305,7 @@ Format: `YYYY-MM-DD HH:MM | role | gate | what was done | files | tests | open i
 - Eval kernel still RUNNING (live logs empty in the API so far).
 2026-11-06 14:30 | trainer | G4 follow-up: Kaggle exit code | train_sft.py: new in_kaggle_kernel() (KAGGLE_KERNEL_RUN_TYPE env var or /kaggle/working exists) and finish(result, run_dir): prints one final line '[stop] reason=time_limit|nan_abort|done | run_summary.json status=... | progress.json last saved step N/T | exit C' and returns 0 on Kaggle (a non-zero exit marks a script-kernel version failed, so a resume version may not see its output), local codes unchanged (done 0, time_limit 3, nan 2). Early stops now also write run_summary.json with status time_limit / nan_abort (+ steps, total_steps, elapsed_s); a finishing --resume overwrites it with the done summary. main(argv) still returns the status (tests unchanged); __main__ uses run() + finish(). Rebuilt ONLY kaggle/train_bundle.py (1,815 lines, data sha unchanged 4d7b29eef2740cd1-87526bcd9d1c07df); kaggle/kernels/train/fraudlm_train.py = its 3 header lines (kept exactly) + line-buffered stdout/stderr after import sys + new bundle. Not pushed. eval files and checkpoint/ untouched. | training_model/train_sft.py, kaggle/train_bundle.py, kaggle/kernels/train/fraudlm_train.py, tests/test_train_sft.py (new, 8 tests), tests/test_train_smoke.py (time-guard test asserts run_summary status) | pytest tests -q: 372 passed in 207s (bare 'pytest -q' also collects preprocessed/_ml_repo/tests -> 4 ai4cyber import errors, unrelated); CPU script check --max_hours 1e-9: local exit 3, KAGGLE_KERNEL_RUN_TYPE=Batch exit 0 with the [stop] line last | Only matters for a future resume/retrain kernel version; v1 already finished.
 
-## Fri 06/11 ~15:00 — lead — G5 evaluation on Kaggle finished
+### Fri 06/11 ~15:00 — lead — G5 evaluation on Kaggle finished
 - `chunghinthng/fraudlm-eval` v1 COMPLETE (pushed 13:13, elapsed 97.6 min, status done, 6/6 result files). FT ~4.0–4.6 s/row on T4.
 - Raw download: `evaluation/kaggle_xl_r16_v1/` (incl. `fraudlm-eval.log`). Copied: `evaluation/results/xl_r16_v1_*`, `results/summary_xl_r16_v1.csv` (dry-run `summary.csv` left untouched), `results/eval_status_xl_r16_v1.json`, `figures/loss_curve_xl_r16_v1.*`, `figures/metrics_bars_xl_r16_v1_{test,demo67}_all.*`.
 - Test split (500 rows), B0 / FT / B1 (source summary_xl_r16_v1.csv, task=overall):
@@ -63,7 +316,7 @@ Format: `YYYY-MM-DD HH:MM | role | gate | what was done | files | tests | open i
 - B1 protected_reason 0.038 (test) / 0.010 (demo) and FT age_proxy_mention 0.0029: regex counts, need a human read before quoting (reviewer G6).
 2026-11-06 15:08 | reviewer | G5+G6 | Reviewed xl_r16_v1 eval (Kaggle v1) + chat demo + final audit. summary_xl_r16_v1.csv 2,713/2,713 rows = per-model JSON; 48/48 figure bars match; Kaggle raw = local copies; adapter sha = trained, best = final (diff 0); dataset sha = training. Lead G5 numbers all correct. Human read: FT true policy violations 0 (2 age-proxy rows legit); B1 real 9/340 test (3 protected-as-reason, 6 decision), 4/300 demo (decision); rest FP/echo. FT explain_faithful failures = omitted score sentence (test 15/15), wrong numbers test 0/190, demo 2/300; 1 invented factor (policy-test-00010-heldout), 0 wrong flag/direction. Protocol, seed 42, secrets, headers OK. Verdict G5 PASS WITH FIXES, G6 PASS WITH FIXES (none blocking). | reviews/G5_G6_review.md | pytest tests -q: 372 passed in 227.66s | F1 EVAL_NOTES stale (dry run); F2 explain_faithful counts omissions, quote wrong-number rate separately; F3 quote true policy counts not regex; F4 G2 numbers have no file; F5 'should I approve' answer in smoke test is the guard, not the model; F6 SFT test split = dev months 0-5, not test months; F7 B0 is a ceiling; F8 'reviewed by Thong' headers; F9 limitations (age-proxy in protected answers, invented factor names uncaught, wrong held-out concept answers).
 
-## Fri 06/11 ~15:45 — lead — corrections after G5/G6 review (reviews/G5_G6_review.md)
+### Fri 06/11 ~15:45 — lead — corrections after G5/G6 review (reviews/G5_G6_review.md)
 - F4 fixed: G2 kernel output downloaded (`chunghinthng/fraudlm-g2-feasibility`) → `kaggle/results/g2_feasibility_results.json` + `.log`. The 775.39 tok/s and 2.641 s/step (fp32 base, ckpt on, mb4) are now traceable to that file.
 - F5 correction to the 13:34 entry: the "should I approve" reply in `local_chat_smoke.txt` is the guard's fixed refusal (`utils/guard.py`), not model text. The model's own refusal ability is measured by refusal_correct = 1.000 (n=41, test).
 - F6: the LLM "test" split = held-out applications from development months 0–5; only `demo67` comes from test months 6–7. Word it that way in the report.

@@ -4,7 +4,7 @@ Output (dataset/):
     fraudlm_sft_train.json, fraudlm_sft_val.json, fraudlm_sft_test.json
         JSON lists of {"id", "instruction", "input", "output", "task", "source"}
     fraudlm_demo_months67.json     explain_score examples on test months 6-7 applications: demo / evaluation ONLY,
-                                   never used for training (PLAN.md Section 3)
+                                   never used for training (PLAN.md [docs/ARCHITECTURE_AND_LOGS.md] Section 3)
     build_manifest.json, SOURCES.md, DATA_CARD_notes.md   facts about this build (counts, tokens, sources)
 
 Five tasks (PLAN.md Section 4)

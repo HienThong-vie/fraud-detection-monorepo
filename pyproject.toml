@@ -1,0 +1,36 @@
+# Project description for the fraud-detection monorepo.
+# The code runs from its folders and is not installed as a package. Create the environments with
+#   conda env create -f environment.yml            (fraudsuite: the eight ML projects, dashboard, tests)
+#   conda env create -f fraudllm/environment.yml   (fraudlm2: FraudLM, needs PyTorch)
+# "pip install ." installs only the ML dependencies below (the same list as requirements.txt);
+# requirements-lock.txt holds the tested versions. Pytest settings stay in tests/ml/pytest.ini, so
+# there is deliberately no [tool.pytest.ini_options] table here.
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fraud-detection-monorepo"
+version = "1.0.0"
+description = "Fraud-detection classifiers and clustering for eight datasets, a scoring dashboard, and FraudLM (GPT-2 XL + LoRA) explanations"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "catboost>=1.2.10,<2",
+    "xgboost>=3.4.1,<4",
+    "scikit-learn>=1.5,<2",
+    "numpy>=2,<3",
+    "pandas>=2.2,<4",
+    "joblib>=1.4,<2",
+    "scipy",
+    "matplotlib",
+    "seaborn",
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.30,<1",
+    "httpx",
+    "pytest",
+]
+
+[tool.setuptools]
+packages = []   # nothing to install: the projects keep their own packages in projects/<dataset>/models/

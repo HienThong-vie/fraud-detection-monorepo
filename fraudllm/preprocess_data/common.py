@@ -1,7 +1,7 @@
 """Shared paths, safety regexes and small helpers for the FraudLM v2 dataset builders.
 
 Author: FraudLM v2 team (COS30049.2-1).
-The protected-term and decision-term lists follow A1 requirement OOS07 and PLAN.md decision D7.
+The protected-term and decision-term lists follow A1 requirement OOS07 and PLAN.md [docs/ARCHITECTURE_AND_LOGS.md] decision D7.
 """
 
 from __future__ import annotations
