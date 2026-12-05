@@ -1,7 +1,7 @@
 {
-  "name": "Mac CPU",
+  "name": "CPU (Mac, Windows or Linux)",
   "device": "cpu",
   "dtype": "fp32",
   "max_new_tokens": 160,
-  "training_config": "configs/mac_cpu.json"
+  "training_config": "../configs/fraudllm/train_cpu.json"
 }

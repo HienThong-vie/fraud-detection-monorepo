@@ -4,7 +4,7 @@ import json
 import pytest
 
 from preprocess_data.normalize_source_labels import migrate
-from utils.source_lineage import file_sha256, recorded_sha256, recorded_pair
+from core.source_lineage import file_sha256, recorded_sha256, recorded_pair
 
 
 def test_metadata_migration_preserves_payload_and_recorded_identity(tmp_path):
@@ -44,8 +44,8 @@ def test_several_origins_are_not_silently_collapsed(tmp_path):
 
 def test_existing_training_run_resumes_after_source_only_migration(tmp_path,monkeypatch):
     import torch
-    from training_model import train_sft as trainer
-    from training_model.gpt_model import GPTModel
+    from core import train_sft as trainer
+    from core.gpt_model import GPTModel
     tiny = dict(vocab_size=50257,context_length=128,emb_dim=16,n_heads=2,n_layers=1,drop_rate=0.,qkv_bias=True)
     def model(*args,**kwargs):
         torch.manual_seed(12)

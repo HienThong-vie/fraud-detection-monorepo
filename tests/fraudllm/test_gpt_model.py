@@ -1,5 +1,5 @@
 """
-Tests for training_model/gpt_model.py: output shapes, causal masking, parameter counts,
+Tests for core/gpt_model.py: output shapes, causal masking, parameter counts,
 weight tying and gradient checkpointing.
 
 Author: FraudLM v2 team (COS30049.2-1).
@@ -11,7 +11,7 @@ import copy
 import pytest
 import torch
 
-from training_model.gpt_model import GPT_CONFIGS, GPTModel, LayerNorm, count_parameters
+from core.gpt_model import GPT_CONFIGS, GPTModel, LayerNorm, count_parameters
 
 # A tiny config so the logic tests run in milliseconds on CPU.
 TINY = {"vocab_size": 50257, "context_length": 32, "emb_dim": 64, "n_heads": 4,

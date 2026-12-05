@@ -6,11 +6,11 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from evaluation.evaluate_continued import metrics,sha
-from utils.multisource_prompt import load_prediction_store,format_prediction_context,guard_prediction_answer
+from core.multisource_prompt import load_prediction_store,format_prediction_context,guard_prediction_answer
 
 
 def main():
-    store=load_prediction_store(ROOT/'dataset_final/prediction_store.jsonl')
+    store=load_prediction_store(ROOT/'data/final/prediction_store.jsonl')
     sources=sorted({c['source_id'] for c in store.values()})
     selected=[]
     for i,source in enumerate(sources):
@@ -21,15 +21,15 @@ def main():
     folder=ROOT/'evaluation/refreshed_context_probe';folder.mkdir(parents=True,exist_ok=True)
     private=ROOT/'.private/evaluation/refreshed_context_probe';private.mkdir(parents=True,exist_ok=True)
     protocol=dict(case_keys=[c['case_key'] for c in selected],n=8,max_new_tokens=160,
-        adapter_sha256=sha(ROOT/'checkpoint/xl_r16_multidata_5060_v1/lora_adapter.pt'),
-        registry_sha256=sha(ROOT/'configs/prediction_sources.json'),
+        adapter_sha256=sha(ROOT/'checkpoints/xl_r16_multidata_5060_v1/lora_adapter.pt'),
+        registry_sha256=sha(ROOT.parent/'configs'/'fraudllm'/'prediction_sources.json'),
         selection='First lexicographic case per source, alternating flagged/not-flagged before generation.',
         scope='Refreshed-context smoke probe, not a guaranteed unseen-entity holdout or population-quality estimate.')
     (folder/'selection.json').write_text(json.dumps(protocol,indent=2))
     import torch
     torch.set_num_threads(4)
-    from chat import Engine
-    engine=Engine('gpt2-xl',ROOT/'checkpoint/xl_r16_multidata_5060_v1/lora_adapter.pt','cpu','fp32',ROOT/'checkpoint/pretrained',None,None,160)
+    from chat_run1 import Engine
+    engine=Engine('gpt2-xl',ROOT/'checkpoints/xl_r16_multidata_5060_v1/lora_adapter.pt','cpu','fp32',ROOT/'checkpoints/pretrained',None,None,160)
     rows=[]
     for case in selected:
         raw,info=engine.generate('Explain this classifier result without treating it as proof of fraud.',format_prediction_context(case))

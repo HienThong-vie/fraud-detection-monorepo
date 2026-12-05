@@ -8,4 +8,4 @@ This migration changes source metadata only. Instructions, input contexts, answe
 
 The evaluator and resume path accept the original identity only after verifying both the migrated file checksum and unchanged training payload. Unrelated content changes fail validation. New training runs record actual current hashes. Keep each migration sidecar with its dataset when transferring an existing run to another device. Newly generated datasets need no historical migration sidecar.
 
-For older private input folders on another device, use `python preprocess_data/normalize_source_labels.py --data-dir dataset_multisource --backup-dir <outside-project-folder>`. Use a separate fresh backup folder for each dataset directory. The utility refuses to merge distinct origins and never labels generated examples as human-authored.
+For older private input folders on another device, use `python preprocess_data/normalize_source_labels.py --data-dir data/multisource --backup-dir <outside-project-folder>`. Use a separate fresh backup folder for each dataset directory. The utility refuses to merge distinct origins and never labels generated examples as human-authored.

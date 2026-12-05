@@ -19,8 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from utils.multisource_prompt import format_prediction_context, prediction_answer  # noqa: E402
-from utils.prompt import FEATURE_LABELS  # noqa: E402
+from core.multisource_prompt import format_prediction_context, prediction_answer  # noqa: E402
+from core.prompt import FEATURE_LABELS  # noqa: E402
 
 # The three question types; each case gets exactly one, chosen by a hash of its key (see make_example).
 INTENTS = [
@@ -72,7 +72,7 @@ def read_source(source: dict, root: Path, limit: int, seed: int) -> list[dict]:
     """Read one classifier's prediction CSV and return up to `limit` stored cases (dicts).
 
     Only the id column, the score column and the approved extra columns are used; the ground-truth
-    target column is never used. `source` is one entry of configs/prediction_sources.json.
+    target column is never used. `source` is one entry of configs/fraudllm/prediction_sources.json.
     """
     path = (root / source["prediction_file"]).resolve()
     if not path.is_file():
@@ -162,7 +162,7 @@ def build(args) -> dict:
         prior_rows = json.loads(prior.read_text(encoding='utf-8'))
         from evaluation.compare_original_validation import screen
         for name in splits:
-            original = ROOT / "dataset" / f"fraudlm_sft_{name}.json"
+            original = ROOT / "data" / f"fraudlm_sft_{name}.json"
             original_rows = json.loads(original.read_text(encoding="utf-8"))
             # Drop original val/test rows that overlap the earlier run's training data, so they stay held out.
             if name in ('val', 'test'):
@@ -205,13 +205,13 @@ def build(args) -> dict:
 def parser() -> argparse.ArgumentParser:
     """Command-line options: registry file, output folder, per-source row cap, seed and original-data mixing."""
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--registry", default=str(ROOT / "configs" / "prediction_sources.json"))
-    ap.add_argument("--output", default=str(ROOT / "dataset_final_v2"))
+    ap.add_argument("--registry", default=str(ROOT.parent / "configs" / "fraudllm" / "prediction_sources.json"))
+    ap.add_argument("--output", default=str(ROOT / "data/final_v2"))
     ap.add_argument("--max-rows-per-source", type=int, default=500,
                     help="balanced cap per source; 0 means every prediction and can be very large")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--no-original", action="store_true", help="do not mix the original FraudLM instruction rows")
-    ap.add_argument('--prior-training-file', default=str(ROOT/'dataset_multisource/fraudlm_sft_train.json'),
+    ap.add_argument('--prior-training-file', default=str(ROOT/'data/multisource/fraudlm_sft_train.json'),
                     help='Completed continued-run training rows used for original validation/test overlap screening')
     return ap
 

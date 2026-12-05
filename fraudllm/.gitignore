@@ -1,17 +1,17 @@
 # weights and run outputs are large; never commit them.
 # The trained LoRA adapter is published as a GitHub Release asset instead (see README.md).
-checkpoint/*
-!checkpoint/xl_r16_v1/
+checkpoints/*
+!checkpoints/xl_r16_v1/
 *.pt
 *.safetensors
 *.bin
 .venv/
 __pycache__/
 .pytest_cache/
-dataset_multisource/
-dataset_final/
-dataset_final_v2/
-preprocessed/final_predictions/
+data/multisource/
+data/final/
+data/final_v2/
+data/final_predictions/
 .private/
 .idea/
 # never commit credentials
@@ -21,10 +21,10 @@ kaggle.json
 memory.md
 # re-creatable or duplicated data:
 # clone of the team repo, see README.md (commit d0fc662)
-preprocessed/_ml_repo/
+data/_ml_repo/
 # public downloads, re-fetched by preprocess_data/fetch_public.py
-preprocessed/raw/
-# same JSON files as dataset/
+data/raw/
+# same JSON files as data/
 kaggle/datasets/
 
 # private transfer inventory and environment variants

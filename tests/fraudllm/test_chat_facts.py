@@ -1,5 +1,5 @@
 """
-Tests for utils/chat_facts.py: the Facts block that the chat builds for dataset / model questions must look
+Tests for core/chat_facts.py: the Facts block that the chat builds for dataset / model questions must look
 exactly like the `### Input:` of the training `dataset_fact` rows, contain the right lines, and let the
 reference answers pass the guard's number check.
 
@@ -14,12 +14,12 @@ from pathlib import Path
 
 import pytest
 
-from utils import guard as G
-from utils.chat_facts import MAX_LINES, FactIndex
-from utils.generate import get_tokenizer
-from utils.prompt import SYSTEM_RULES
+from core import guard as G
+from core.chat_facts import MAX_LINES, FactIndex
+from core.generate import get_tokenizer
+from core.prompt import SYSTEM_RULES
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "fraudllm"
 
 
 @pytest.fixture(scope="module")
@@ -33,7 +33,7 @@ def idx():
 def gold_rows(task="dataset_fact", splits=("train", "val", "test")):
     rows = []
     for sp in splits:
-        p = ROOT / "dataset" / f"fraudlm_sft_{sp}.json"
+        p = ROOT / "data" / f"fraudlm_sft_{sp}.json"
         if not p.exists():
             pytest.skip("dataset not built")
         rows += [r for r in json.loads(p.read_text(encoding="utf-8")) if r["task"] == task]

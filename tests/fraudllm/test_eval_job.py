@@ -15,8 +15,8 @@ from pathlib import Path
 import pytest
 import torch
 
-ROOT = Path(__file__).resolve().parents[1]
-PRETRAINED = ROOT / "checkpoint" / "pretrained" / "gpt2-small" / "model.safetensors"
+ROOT = Path(__file__).resolve().parents[2] / "fraudllm"
+PRETRAINED = ROOT / "checkpoints" / "pretrained" / "gpt2-small" / "model.safetensors"
 pytestmark = pytest.mark.skipif(not PRETRAINED.exists(), reason="gpt2-small weights not downloaded")
 
 
@@ -31,8 +31,8 @@ def eval_job():
 @pytest.fixture(scope="module")
 def adapter(tmp_path_factory):
     """Dummy gpt2-small adapter (rank 4) with run_config.json and a 3-row train_log.csv."""
-    from training_model.lora import apply_lora, lora_state_dict
-    from training_model.gpt_model import GPT_CONFIGS, GPTModel
+    from core.lora import apply_lora, lora_state_dict
+    from core.gpt_model import GPT_CONFIGS, GPTModel
 
     d = tmp_path_factory.mktemp("ck") / "dummy_r4_v1"
     d.mkdir()
@@ -48,8 +48,8 @@ def adapter(tmp_path_factory):
 
 
 def _args(adapter, out, *extra):
-    return ["--adapter", str(adapter), "--limit", "3", "--out_root", str(out), "--data_dir", str(ROOT / "dataset"),
-            "--cache_dir", str(ROOT / "checkpoint" / "pretrained"), "--device", "cpu", "--max_new_tokens", "8",
+    return ["--adapter", str(adapter), "--limit", "3", "--out_root", str(out), "--data_dir", str(ROOT / "data"),
+            "--cache_dir", str(ROOT / "checkpoints" / "pretrained"), "--device", "cpu", "--max_new_tokens", "8",
             *extra]
 
 

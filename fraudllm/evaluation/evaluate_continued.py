@@ -14,8 +14,8 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from utils.multisource_prompt import guard_prediction_answer, load_prediction_store
-from utils.source_lineage import recorded_pair, recorded_sha256
+from core.multisource_prompt import guard_prediction_answer, load_prediction_store
+from core.source_lineage import recorded_pair, recorded_sha256
 
 
 def sha(path):
@@ -43,7 +43,7 @@ def metrics(answer, case):
     flagged = bool(re.search(r'\bflagged for review\b', positive_text, re.I))
     # Correct means: flagged when score >= threshold, otherwise not flagged, and never both.
     correct = (flagged and not unflagged) if case['score'] >= case['threshold'] else (unflagged and not flagged)
-    from utils.multisource_prompt import prediction_guard_reasons
+    from core.multisource_prompt import prediction_guard_reasons
     return dict(score_repeated=repeated(case['score']), threshold_repeated=repeated(case['threshold']),
                 flag_correct=bool(correct), guard_rule_violation=bool(prediction_guard_reasons(answer, case)))
 
@@ -91,20 +91,20 @@ def main():
     without loading the model. Row-level outputs go to .private/ and are never published.
     """
     parser = argparse.ArgumentParser()
-    parser.add_argument('--adapter', default='checkpoint/xl_r16_multidata_5060_v1/lora_adapter.pt')
+    parser.add_argument('--adapter', default='checkpoints/xl_r16_multidata_5060_v1/lora_adapter.pt')
     parser.add_argument('--per-source', type=int, default=4)
     parser.add_argument('--max-new-tokens', type=int, default=160)
     parser.add_argument('--max-seconds', type=int, default=3600)
     parser.add_argument('--rescore-only', action='store_true')
     args = parser.parse_args()
-    train_path = ROOT / 'dataset_multisource/fraudlm_sft_train.json'
-    val_path = ROOT / 'dataset_multisource/fraudlm_sft_val.json'
-    test_path = ROOT / 'dataset_multisource/fraudlm_sft_test.json'
+    train_path = ROOT / 'data/multisource/fraudlm_sft_train.json'
+    val_path = ROOT / 'data/multisource/fraudlm_sft_val.json'
+    test_path = ROOT / 'data/multisource/fraudlm_sft_test.json'
     adapter = ROOT / args.adapter
     # Refuse to evaluate if the training data on disk differ from what this adapter was trained on.
     config = json.loads((adapter.parent / 'run_config.json').read_text())
     assert recorded_pair(train_path,val_path) == config['data_sha256'], 'Training data differ from recorded run'
-    store = load_prediction_store(ROOT / 'dataset_multisource/prediction_store.jsonl')
+    store = load_prediction_store(ROOT / 'data/multisource/prediction_store.jsonl')
     selected = select_rows(json.loads(test_path.read_text()), json.loads(train_path.read_text()), store, args.per_source)
     public = ROOT / 'evaluation/continued_adapter'
     private = ROOT / '.private/evaluation/continued_adapter'
@@ -132,8 +132,8 @@ def main():
     # Heavy imports and the model load happen only when generation is needed (not for --rescore-only).
     import torch
     torch.set_num_threads(4)
-    from chat import Engine
-    engine = Engine('gpt2-xl', adapter, 'cpu', 'fp32', ROOT / 'checkpoint/pretrained', None, None, args.max_new_tokens)
+    from chat_run1 import Engine
+    engine = Engine('gpt2-xl', adapter, 'cpu', 'fp32', ROOT / 'checkpoints/pretrained', None, None, args.max_new_tokens)
     started = time.monotonic()
     for row, case in selected:
         if row['id'] in done:

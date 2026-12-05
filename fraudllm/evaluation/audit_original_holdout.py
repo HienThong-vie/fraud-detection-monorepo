@@ -10,8 +10,8 @@ from evaluation.compare_original_validation import screen
 
 
 def main():
-    train_path = ROOT/'dataset_multisource/fraudlm_sft_train.json'
-    test_path = ROOT/'dataset/fraudlm_sft_test.json'
+    train_path = ROOT/'data/multisource/fraudlm_sft_train.json'
+    test_path = ROOT/'data/fraudlm_sft_test.json'
     training = json.loads(train_path.read_text())
     rows = json.loads(test_path.read_text())
     kept, excluded = screen(rows, training)

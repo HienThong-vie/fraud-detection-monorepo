@@ -2,7 +2,7 @@
 
 Licences were read from the dataset cards on 2026-11-06. Each row of the JSON splits carries its own `source` field (public dataset name with licence, `template`, or `synthetic:generated-qa-v1`), which says which licence applies to that row.
 
-| Name | URL | Authors / publisher | Licence | Used for | Rows in dataset/ |
+| Name | URL | Authors / publisher | Licence | Used for | Rows in data/ |
 |---|---|---|---|---|---|
 | Bitext Retail Banking LLM Chatbot Training Dataset | https://huggingface.co/datasets/bitext/Bitext-retail-banking-llm-chatbot-training-dataset | Bitext Innovations International (2024) | CDLA-Sharing-1.0 | banking_qa | 2610 |
 | Alpaca-Cleaned | https://huggingface.co/datasets/yahma/alpaca-cleaned | cleaning project gururise/AlpacaDataCleaned (https://github.com/gururise/AlpacaDataCleaned), published on the Hugging Face hub by yahma | CC-BY-4.0 on the dataset card; upstream Stanford Alpaca is CC BY-NC 4.0 | general | 1300 |

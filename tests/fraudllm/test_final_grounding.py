@@ -2,13 +2,13 @@ import json
 from pathlib import Path
 
 from evaluation.evaluate_continued import metrics, select_rows
-from utils.multisource_prompt import format_prediction_context
+from core.multisource_prompt import format_prediction_context
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "fraudllm"
 
 
 def test_current_grounding_uses_one_frozen_champion_per_source():
-    registry = json.loads((ROOT / 'configs/prediction_sources.json').read_text())
+    registry = json.loads((ROOT.parent / 'configs' / 'fraudllm' / 'prediction_sources.json').read_text())
     sources = registry['sources']
     assert len(sources) == 8 and len({s['id'] for s in sources}) == 8
     expected = {'baf_base':'catboost','ieee_cis':'xgboost','paysim':'random_forest',
@@ -39,7 +39,7 @@ def test_raw_evaluation_does_not_credit_missing_or_wrong_numbers():
 
 def test_private_final_rows_never_overlap_their_training_contexts():
     import pytest
-    folder = ROOT / 'dataset_final_v2'
+    folder = ROOT / 'data/final_v2'
     if not (folder / 'fraudlm_sft_train.json').exists():
         pytest.skip('Private generated data not installed')
     train = json.loads((folder / 'fraudlm_sft_train.json').read_text())

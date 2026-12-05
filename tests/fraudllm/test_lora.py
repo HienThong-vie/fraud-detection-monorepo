@@ -1,5 +1,5 @@
 """
-Tests for training_model/lora.py: base frozen, B = 0 keeps the base output, save/load round trip,
+Tests for core/lora.py: base frozen, B = 0 keeps the base output, save/load round trip,
 merge gives the same logits, trainable counts for gpt2-small and gpt2-xl.
 
 Author: FraudLM v2 team (COS30049.2-1).
@@ -11,8 +11,8 @@ import copy
 import pytest
 import torch
 
-from training_model.gpt_model import GPT_CONFIGS, GPTModel
-from training_model.lora import LinearWithLoRA, apply_lora, load_lora, lora_state_dict, merge_lora
+from core.gpt_model import GPT_CONFIGS, GPTModel
+from core.lora import LinearWithLoRA, apply_lora, load_lora, lora_state_dict, merge_lora
 
 TINY = {"vocab_size": 50257, "context_length": 32, "emb_dim": 64, "n_heads": 4,
         "n_layers": 2, "drop_rate": 0.0, "qkv_bias": True}
@@ -150,9 +150,9 @@ def test_merge_gives_same_logits():
 def test_pretrained_small_lora_and_merge():
     """Same checks on real gpt2-small weights with the default LoRA settings (rank 16, alpha 32)."""
     from pathlib import Path
-    from utils.load_gpt2_weights import load_pretrained_gpt2
+    from core.load_gpt2_weights import load_pretrained_gpt2
 
-    cache = str(Path(__file__).resolve().parents[1] / "checkpoint" / "pretrained")
+    cache = str(Path(__file__).resolve().parents[2] / "fraudllm" / "checkpoints" / "pretrained")
     model = load_pretrained_gpt2("gpt2-small", cache_dir=cache)
     base_copy = copy.deepcopy(model)  # untouched base, reused for the float64 check below
     idx = torch.randint(0, 50257, (1, 16), generator=torch.Generator().manual_seed(42))

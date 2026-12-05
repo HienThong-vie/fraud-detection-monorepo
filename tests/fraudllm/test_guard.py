@@ -1,5 +1,5 @@
 """
-Tests for utils/guard.py: the question guard (decision requests, protected attributes, injection, small
+Tests for core/guard.py: the question guard (decision requests, protected attributes, injection, small
 talk), the answer guard (decision language, protected attributes, invented numbers, contradictions,
 accusations, looping output, 'probability' rewrite) and a check that the guard never blocks the
 reference answers of the fine-tuning data.
@@ -14,11 +14,11 @@ from pathlib import Path
 
 import pytest
 
-from chat import DEMO_FILE, load_demo_apps
-from utils import guard as G
-from utils.prompt import FEATURE_LABELS, format_score_context
+from chat_run1 import DEMO_FILE, load_demo_apps
+from core import guard as G
+from core.prompt import FEATURE_LABELS, format_score_context
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "fraudllm"
 
 FACTORS = (
     {"feature": "housing_status", "direction": "raises", "contribution": 1.14, "value": "BA"},
@@ -366,7 +366,7 @@ def test_guard_is_deterministic():
 def _rows(task_names, splits=("val", "test")):
     rows = []
     for sp in splits:
-        p = ROOT / "dataset" / f"fraudlm_sft_{sp}.json"
+        p = ROOT / "data" / f"fraudlm_sft_{sp}.json"
         if not p.exists():
             pytest.skip("dataset not built")
         rows += [r for r in json.loads(p.read_text(encoding="utf-8")) if r["task"] in task_names]

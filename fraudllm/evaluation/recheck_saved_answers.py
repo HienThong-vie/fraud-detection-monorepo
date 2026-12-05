@@ -5,13 +5,13 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from utils.multisource_prompt import guard_prediction_answer, load_prediction_store
+from core.multisource_prompt import guard_prediction_answer, load_prediction_store
 from evaluation.evaluate_continued import metrics
 
 
 def main():
     groups = {}
-    for name, data_dir in (('continued_adapter', 'dataset_multisource'), ('refreshed_context_probe', 'dataset_final')):
+    for name, data_dir in (('continued_adapter', 'data/multisource'), ('refreshed_context_probe', 'data/final')):
         store = load_prediction_store(ROOT/data_dir/'prediction_store.jsonl')
         by_id = {'multi_'+c['case_key'].replace(':', '_'):c for c in store.values()}
         rows = [json.loads(line) for line in (ROOT/'.private/evaluation'/name/'rows.jsonl').read_text().splitlines()]

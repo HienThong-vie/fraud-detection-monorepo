@@ -8,7 +8,7 @@ Output (dataset/):
     build_manifest.json, SOURCES.md, DATA_CARD_notes.md   facts about this build (counts, tokens, sources)
 
 Five tasks (PLAN.md Section 4)
-    explain_score : context from preprocessed/ml_scores.csv (development months 0-5), answers from templates
+    explain_score : context from data/ml_scores.csv (development months 0-5), answers from templates
     dataset_fact  : context lines from the EDA tables and the model card, answers from templates
     policy        : refusals (decisions, protected reasons, verdicts), "not in the context", scope
     banking_qa    : Bitext retail-banking Q&A (CDLA-Sharing-1.0) + generated concept Q&A (source synthetic:generated-qa-v1)
@@ -18,7 +18,7 @@ Splits: seed 42; applications and fact rows are split into disjoint pools; no (i
 in two splits; the test split mixes seen and held-out question phrasings (held-out ids end in "-heldout").
 
 Size is a CLI parameter:  --n-train 12000 --n-val 500 --n-test 500   (mix via --mix)
-Run from llm_ver2/:  .venv/Scripts/python -m preprocess_data.build_sft
+Run from fraudllm/:  .venv/Scripts/python -m preprocess_data.build_sft
 
 Author: FraudLM v2 team (COS30049.2-1).
 """
@@ -42,7 +42,7 @@ from preprocess_data import templates_explain as TE
 from preprocess_data import templates_policy as TP
 from preprocess_data.concepts import CONCEPTS
 from preprocess_data.text_utils import factor_items
-from utils.prompt import SYSTEM_RULES, format_example, format_score_context
+from core.prompt import SYSTEM_RULES, format_example, format_score_context
 
 TASKS = ("explain_score", "dataset_fact", "policy", "banking_qa", "general")
 DEFAULT_MIX = {"explain_score": 0.38, "dataset_fact": 0.17, "policy": 0.13, "banking_qa": 0.22, "general": 0.10}

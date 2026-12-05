@@ -15,7 +15,7 @@ import random
 
 from preprocess_data import common as C
 from preprocess_data.text_utils import factors_sentence
-from utils.prompt import FEATURE_LABELS
+from core.prompt import FEATURE_LABELS
 
 # kind -> {t, l, held, needs_ctx}. needs_ctx: True = always with a score context, False = never,
 # None = both (context for most, without for some).

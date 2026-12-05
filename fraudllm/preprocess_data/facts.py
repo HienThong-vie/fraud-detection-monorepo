@@ -1,9 +1,9 @@
 """Facts and question/answer templates for the `dataset_fact` task (plus the dataset side of `policy`).
 
 Facts come from two sources only:
-    - the EDA tables in ../reports/tables/eda_*.csv (BAF Base, development months 0-5; monthly rows of the
+    - the EDA tables in data/eda_tables/eda_*.csv (BAF Base, development months 0-5; monthly rows of the
       test months 6-7 are dropped), and
-    - the team classifier's model card / metrics in the cloned team repo (preprocessed/_ml_repo).
+    - the team classifier's model card / metrics in the cloned team repo (data/_ml_repo).
 Rows about the protected columns (customer_age, income, employment_status) and the non-input columns
 (x1, x2, month, device_fraud_count) are dropped, so no such fact can ever be quoted. eda_age_groups.csv
 is never read. Every number in an answer is copied from the fact line in the `input`.
@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from preprocess_data import common as C
-from utils.prompt import FEATURE_LABELS, SYSTEM_RULES
+from core.prompt import FEATURE_LABELS, SYSTEM_RULES
 
 FACT_HEADER = "Facts (BAF Base, development months 0-5):"
 MODEL_HEADER = "Facts about the classifier:"

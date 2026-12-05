@@ -1,7 +1,7 @@
 """Figures for the FraudLM v2 evaluation: fine-tuning loss curve and a B0 / B1 / FT metrics bar chart.
 
-Usage (from llm_ver2/):
-  python evaluation/make_figures.py loss --log checkpoint/<run_id>/train_log.csv --name <run_id>
+Usage (from fraudllm/):
+  python evaluation/make_figures.py loss --log checkpoints/<run_id>/train_log.csv --name <run_id>
   python evaluation/make_figures.py bars --results evaluation/results/A.json evaluation/results/B.json ... \
          --subset all --name test_all
 

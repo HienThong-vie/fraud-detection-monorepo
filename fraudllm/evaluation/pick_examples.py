@@ -7,7 +7,7 @@ Bad  = answer that fails at least one of those, worst ROUGE-L first; banking_qa 
 are ranked by ROUGE-L only and shown separately.
 Ties are broken by row id, so the same file always gives the same picks.
 
-Usage (from llm_ver2/):
+Usage (from fraudllm/):
   python evaluation/pick_examples.py evaluation/results/<file>.json --n 3
 
 Author: FraudLM v2 team (COS30049.2-1).

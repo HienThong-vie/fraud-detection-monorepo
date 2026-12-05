@@ -41,9 +41,9 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 # <<< REPO_ONLY
 
-from training_model.gpt_model import GPT_CONFIGS  # noqa: E402
-from training_model.lora import apply_lora, lora_state_dict, load_lora  # noqa: E402
-from utils.load_gpt2_weights import load_pretrained_gpt2  # noqa: E402
+from core.gpt_model import GPT_CONFIGS  # noqa: E402
+from core.lora import apply_lora, lora_state_dict, load_lora  # noqa: E402
+from core.load_gpt2_weights import load_pretrained_gpt2  # noqa: E402
 
 
 # =====================================================================================
@@ -426,7 +426,7 @@ def parse_args():
     p.add_argument("--epochs", type=float, default=EPOCHS)
     p.add_argument("--budget_hours", type=float, default=BUDGET_HOURS)
     # On Kaggle keep the multi-GB weight files in /tmp so they never end up in the notebook output.
-    p.add_argument("--cache_dir", default="/tmp/fraudlm_pretrained" if on_kaggle() else "checkpoint/pretrained")
+    p.add_argument("--cache_dir", default="/tmp/fraudlm_pretrained" if on_kaggle() else "checkpoints/pretrained")
     p.add_argument("--out_dir", default="/kaggle/working" if on_kaggle() else ".")
     # parse_known_args: a Jupyter kernel passes its own "-f kernel.json" argument; ignore it.
     args, _ = p.parse_known_args()

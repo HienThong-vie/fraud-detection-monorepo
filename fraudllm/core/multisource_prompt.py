@@ -7,7 +7,7 @@ import re
 import hashlib
 from decimal import Decimal
 
-from utils.guard import check_answer
+from core.guard import check_answer
 
 # Fixed rule line placed at the top of every grounded prompt, in training and at chat time.
 MULTISOURCE_RULES = (
@@ -169,7 +169,7 @@ def guard_prediction_answer(text: str, case: dict | None, intent: str = "explain
                             question: str = "") -> tuple[str, bool]:
     """Replace an unsafe/contradictory grounded answer with a deterministic fact-only answer."""
     raw = (text or "").strip()
-    # Two layers: the general FraudLM guard (utils.guard) and the prediction-specific rules above.
+    # Two layers: the general FraudLM guard (core.guard) and the prediction-specific rules above.
     checked = check_answer(raw, question=question, ctx=None,
                            grounding_text=format_prediction_context(case) if case else None)
     unsafe = checked.status == 'guarded' or bool(prediction_guard_reasons(raw, case) if case else [])

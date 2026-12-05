@@ -1,8 +1,8 @@
 """
-Tests for training_model/sft_data.py: masking, truncation, padding and length-bucketed batches.
+Tests for core/sft_data.py: masking, truncation, padding and length-bucketed batches.
 
 The key check: decoding the learned label tokens of an example gives back exactly the response
-text (+ EOS) from utils.prompt.format_example, so the model learns the answer and never the prompt.
+text (+ EOS) from core.prompt.format_example, so the model learns the answer and never the prompt.
 
 Author: FraudLM v2 team (COS30049.2-1).
 
@@ -13,14 +13,14 @@ from pathlib import Path
 import pytest
 import tiktoken
 
-from training_model.sft_data import (
+from core.sft_data import (
     EOS_ID, IGNORE_INDEX, PAD_ID, SFTDataset, collate, decode_labels, encode_example,
     length_bucketed_batches, load_split,
 )
-from utils.prompt import format_example
+from core.prompt import format_example
 
-ROOT = Path(__file__).resolve().parents[1]
-TRAIN = ROOT / "dataset" / "fraudlm_sft_train.json"
+ROOT = Path(__file__).resolve().parents[2] / "fraudllm"
+TRAIN = ROOT / "data" / "fraudlm_sft_train.json"
 ENC = tiktoken.get_encoding("gpt2")
 
 

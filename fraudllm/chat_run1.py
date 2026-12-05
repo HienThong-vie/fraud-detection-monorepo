@@ -2,14 +2,14 @@
 FraudLM v2 terminal chat demo (PLAN gate G5).
 
 Purpose: a single-turn chatbot for a fraud analyst. It loads GPT-2 (+ the LoRA adapter, merged), looks up a
-demo application (test months 6-7) in preprocessed/ml_scores_months6_7_demo.csv, builds the prompt ONLY
-through utils/prompt.py (the same layout as in training), generates greedily and passes question and
-answer through utils/guard.py. Decision support only: it never approves, rejects or blocks.
+demo application (test months 6-7) in data/ml_scores_months6_7_demo.csv, builds the prompt ONLY
+through core/prompt.py (the same layout as in training), generates greedily and passes question and
+answer through core/guard.py. Decision support only: it never approves, rejects or blocks.
 
 Run (from this folder):
-    python chat.py --size gpt2-small                                   # base model, for testing
-    python chat.py --size gpt2-xl --adapter checkpoint/xl_r16_v1/lora_adapter.pt --device cuda
-    python chat.py --size gpt2-small --once "explain 795470" --once "quit"   # non-interactive
+    python chat_run1.py --size gpt2-small                                   # base model, for testing
+    python chat_run1.py --size gpt2-xl --adapter checkpoints/xl_r16_v1/lora_adapter.pt --device cuda
+    python chat_run1.py --size gpt2-small --once "explain 795470" --once "quit"   # non-interactive
 
 Commands: explain <app_id> | /app <app_id> | /none | list | help | quit  (free text = a question).
 
@@ -33,12 +33,12 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from utils.chat_facts import FactIndex  # noqa: E402
-from utils.guard import FOOTER, AppContext, check_answer, check_question, render  # noqa: E402
-from utils.prompt import FEATURE_LABELS, format_prompt  # noqa: E402
+from core.chat_facts import FactIndex  # noqa: E402
+from core.guard import FOOTER, AppContext, check_answer, check_question, render  # noqa: E402
+from core.prompt import FEATURE_LABELS, format_prompt  # noqa: E402
 
-DEMO_FILE = ROOT / "preprocessed" / "ml_scores_months6_7_demo.csv"
-CACHE_DIR = ROOT / "checkpoint" / "pretrained"
+DEMO_FILE = ROOT / "data" / "ml_scores_months6_7_demo.csv"
+CACHE_DIR = ROOT / "checkpoints" / "pretrained"
 MAX_NEW_TOKENS = 200       # lead's setting; the trained answers are 40-120 tokens
 CONTEXT_LENGTH = 1024      # GPT-2 window (PLAN D4)
 MAX_QUESTION_CHARS = 600   # a longer question is cut so prompt + answer always fit in the window
@@ -111,8 +111,8 @@ class Engine:
     def __init__(self, size, adapter, device, dtype, cache_dir, lora_rank, lora_alpha, max_new_tokens, log=print):
         import torch
 
-        from utils.generate import EOS_ID, generate, get_tokenizer, ids_to_text_until_eos, text_to_ids
-        from utils.load_gpt2_weights import load_pretrained_gpt2
+        from core.generate import EOS_ID, generate, get_tokenizer, ids_to_text_until_eos, text_to_ids
+        from core.load_gpt2_weights import load_pretrained_gpt2
 
         self.torch, self._generate, self.EOS_ID = torch, generate, EOS_ID
         self._text_to_ids, self._until_eos, self._tok = text_to_ids, ids_to_text_until_eos, get_tokenizer()
@@ -145,7 +145,7 @@ class Engine:
 
     def _merge_adapter(self, model, path, rank, alpha) -> str:
         torch = self.torch
-        from training_model.lora import apply_lora, load_lora, merge_lora
+        from core.lora import apply_lora, load_lora, merge_lora
 
         state = torch.load(path, map_location="cpu", weights_only=True)
         if isinstance(state, dict) and isinstance(state.get("lora"), dict):  # a train_state.pt also works
@@ -214,7 +214,7 @@ class ChatSession:
     def __init__(self, apps: dict, generate_fn, out=print, show_label=False, show_prompt=False, show_raw=False,
                  known_numbers: tuple = (), facts=None):
         self.apps, self.generate_fn, self.out = apps, generate_fn, out
-        self.facts = facts  # utils.chat_facts.FactIndex or None (dataset / model questions then get no facts)
+        self.facts = facts  # core.chat_facts.FactIndex or None (dataset / model questions then get no facts)
         self.show_label, self.show_prompt, self.show_raw = show_label, show_prompt, show_raw
         self.known_numbers = known_numbers
         self.focus: AppContext | None = None
@@ -286,7 +286,7 @@ class ChatSession:
         elif arg.startswith("flag"):
             want = True
         if not self.apps:
-            self.say("No demo applications are loaded (check preprocessed/ml_scores_months6_7_demo.csv).")
+            self.say("No demo applications are loaded (check data/ml_scores_months6_7_demo.csv).")
             return
         rows = list(self.apps.values())
         parts = []
@@ -387,7 +387,7 @@ def build_parser() -> argparse.ArgumentParser:
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     ap.add_argument("--size", choices=sorted(PARAM_NAMES), default=None,
                     help="GPT-2 size; default = the size in the adapter's run_config.json, else gpt2-small")
-    ap.add_argument("--adapter", default=None, help="checkpoint/<run_id>/lora_adapter.pt (omit to chat with the base model)")
+    ap.add_argument("--adapter", default=None, help="checkpoints/<run_id>/lora_adapter.pt (omit to chat with the base model)")
     ap.add_argument("--device", choices=["cpu", "cuda", "auto"], default="cpu", help="default cpu; auto picks cuda when available")
     ap.add_argument("--dtype", choices=["auto", "fp32", "fp16", "bf16"], default="auto", help="auto = fp32 on cpu, fp16 on cuda")
     ap.add_argument("--demo-file", default=str(DEMO_FILE))
@@ -445,7 +445,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_facts:
         try:
             facts = FactIndex.load()  # EDA tables + model card, read once (about 1 s)
-        except Exception as e:  # missing ../reports/tables or preprocessed/_ml_repo: the chat still works
+        except Exception as e:  # missing data/eda_tables or data/_ml_repo: the chat still works
             print(f"warning: dataset facts unavailable ({type(e).__name__}: {e}); data and model questions get no facts.")
 
     if args.threads:

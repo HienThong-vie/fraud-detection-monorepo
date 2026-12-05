@@ -1,4 +1,4 @@
-"""Build the ML grounding table preprocessed/ml_scores.csv from the team's frozen classifier.
+"""Build the ML grounding table data/ml_scores.csv from the team's frozen classifier.
 
 Purpose: give the FraudLM dataset builder real model outputs (score, threshold, flag, top factors)
 so every number the chatbot learns to explain comes from the team classifier, not from invention.
@@ -24,7 +24,7 @@ Rows
 Columns: app_id (row number in Base.csv), month, score, threshold, flagged, label (the true BAF label, for
 evaluation only, never shown to the model), top_factors (JSON list of {feature, direction, contribution, value}).
 
-Run from llm_ver2/:  .venv/Scripts/python -m preprocess_data.build_ml_scores
+Run from fraudllm/:  .venv/Scripts/python -m preprocess_data.build_ml_scores
 
 Author: FraudLM v2 team (COS30049.2-1).
 """
@@ -42,7 +42,7 @@ import numpy as np
 import pandas as pd
 
 from preprocess_data import common as C
-from utils.prompt import FEATURE_LABELS
+from core.prompt import FEATURE_LABELS
 
 TARGET_FPR = 0.05
 

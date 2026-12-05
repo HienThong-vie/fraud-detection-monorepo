@@ -1,9 +1,9 @@
 """
-Tests for utils/load_gpt2_weights.py: OpenAI GPT-2 small loads into our GPTModel and behaves like GPT-2.
+Tests for core/load_gpt2_weights.py: OpenAI GPT-2 small loads into our GPTModel and behaves like GPT-2.
 
 Author: FraudLM v2 team (COS30049.2-1).
 
-Downloads gpt2-small (~550 MB) once into checkpoint/pretrained/gpt2-small/.
+Downloads gpt2-small (~550 MB) once into checkpoints/pretrained/gpt2-small/.
 """
 
 import copy
@@ -13,11 +13,11 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-from training_model.gpt_model import GPT_CONFIGS, GPTModel
-from utils.generate import generate, ids_to_text, text_to_ids
-from utils.load_gpt2_weights import load_pretrained_gpt2
+from core.gpt_model import GPT_CONFIGS, GPTModel
+from core.generate import generate, ids_to_text, text_to_ids
+from core.load_gpt2_weights import load_pretrained_gpt2
 
-CACHE_DIR = str(Path(__file__).resolve().parents[1] / "checkpoint" / "pretrained")
+CACHE_DIR = str(Path(__file__).resolve().parents[2] / "fraudllm" / "checkpoints" / "pretrained")
 
 # Fixed ~190-token English paragraph (written by the team) used to check the language-model loss.
 PARAGRAPH = (

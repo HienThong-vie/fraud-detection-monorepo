@@ -1,5 +1,5 @@
 """
-Tests for how training_model/train_sft.py ends a run (CPU only, no model needed).
+Tests for how core/train_sft.py ends a run (CPU only, no model needed).
 
 On Kaggle an early stop (time limit, NaN abort) must exit 0, because a script kernel that exits
 non-zero is marked as a failed version and its output may not reach the next (resume) version.
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from training_model import train_sft
+from core import train_sft
 
 
 def _run_dir(tmp_path, status, step=1200):

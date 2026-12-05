@@ -7,9 +7,9 @@ import pandas as pd
 import pytest
 import torch
 
-from chat_multisource import MultiSourceSession
+from chat import MultiSourceSession
 from preprocess_data.build_multisource_sft import read_source
-from utils.multisource_prompt import guard_prediction_answer, prediction_answer
+from core.multisource_prompt import guard_prediction_answer, prediction_answer
 
 CASE = dict(source_id='demo', case_key='demo:7', case_id='7', dataset_name='Demo',
             dataset_kind='synthetic', model='test', score=.2, threshold=.6, signals={})
@@ -77,9 +77,9 @@ def test_sampled_row_ids_preserve_csv_positions(tmp_path):
 
 
 def test_initialised_run_resumes_without_force_or_initial_adapter(tmp_path, monkeypatch):
-    from training_model import train_sft as trainer
-    from training_model.gpt_model import GPTModel
-    from training_model.lora import apply_lora, lora_state_dict
+    from core import train_sft as trainer
+    from core.gpt_model import GPTModel
+    from core.lora import apply_lora, lora_state_dict
     tiny = dict(vocab_size=50257, context_length=128, emb_dim=16, n_heads=2, n_layers=1,
                 drop_rate=0., qkv_bias=True)
     def model(*args, **kwargs):

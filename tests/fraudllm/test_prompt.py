@@ -1,11 +1,11 @@
-"""Tests for utils/prompt.py: the Alpaca template, EOS handling and the score context block.
+"""Tests for core/prompt.py: the Alpaca template, EOS handling and the score context block.
 
 Author: FraudLM v2 team (COS30049.2-1).
 """
 
 import pytest
 
-from utils import prompt as P
+from core import prompt as P
 
 HEADER = "Below is an instruction that describes a task. Write a response that appropriately completes the request."
 

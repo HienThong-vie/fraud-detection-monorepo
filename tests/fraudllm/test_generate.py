@@ -1,5 +1,5 @@
 """
-Tests for utils/generate.py: tokeniser round trip, greedy determinism, EOS stop, context crop, top-k.
+Tests for core/generate.py: tokeniser round trip, greedy determinism, EOS stop, context crop, top-k.
 
 Author: FraudLM v2 team (COS30049.2-1).
 
@@ -9,8 +9,8 @@ import pytest
 import torch
 import torch.nn as nn
 
-from training_model.gpt_model import GPTModel
-from utils.generate import EOS_ID, generate, ids_to_text, ids_to_text_until_eos, text_to_ids
+from core.gpt_model import GPTModel
+from core.generate import EOS_ID, generate, ids_to_text, ids_to_text_until_eos, text_to_ids
 
 TINY = {"vocab_size": 50257, "context_length": 8, "emb_dim": 32, "n_heads": 2,
         "n_layers": 1, "drop_rate": 0.0, "qkv_bias": True}
@@ -165,7 +165,7 @@ def test_cached_generate_eos_padding_unchanged():
 
 
 def test_cached_generate_with_lora():
-    from training_model.lora import LinearWithLoRA, apply_lora
+    from core.lora import LinearWithLoRA, apply_lora
 
     model = _tiny_model()
     apply_lora(model, rank=4, alpha=8)

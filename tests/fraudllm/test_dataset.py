@@ -15,7 +15,7 @@ import pandas as pd
 import pytest
 
 from preprocess_data import common as C
-from utils.prompt import FEATURE_LABELS, format_example
+from core.prompt import FEATURE_LABELS, format_example
 
 TASKS = {"explain_score", "dataset_fact", "policy", "banking_qa", "general"}
 KEYS = {"id", "instruction", "input", "output", "task", "source"}
@@ -278,7 +278,7 @@ def test_result_line_matches_the_numbers_and_the_answer(data, demo):
 
 
 def test_context_inputs_start_with_the_rules(data):
-    from utils.prompt import SYSTEM_RULES
+    from core.prompt import SYSTEM_RULES
 
     for r in all_rows(data):
         if r["task"] in ("explain_score", "dataset_fact", "policy"):

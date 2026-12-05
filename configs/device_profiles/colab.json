@@ -1,0 +1,7 @@
+{
+  "name": "Google Colab T4",
+  "device": "cuda",
+  "dtype": "fp16",
+  "max_new_tokens": 200,
+  "training_config": "../configs/fraudllm/train_colab_t4.json"
+}

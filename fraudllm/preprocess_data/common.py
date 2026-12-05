@@ -10,18 +10,18 @@ import hashlib
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]          # llm_ver2/
-A2_ROOT = ROOT.parent                               # assignment-2/
-PREPROCESSED = ROOT / "preprocessed"
+ROOT = Path(__file__).resolve().parents[1]          # fraudllm/
+REPO = ROOT.parent                                  # repository root
+PREPROCESSED = ROOT / "data"
 RAW = PREPROCESSED / "raw"
 ML_REPO = PREPROCESSED / "_ml_repo"
-DATASET = ROOT / "dataset"
-# EDA tables (A2-09) live in assignment-2/reports/tables. A clone of the GitHub repo has no parent folder,
-# so it falls back to the identical copy in preprocessed/eda_tables (copied 06/11, same files).
-EDA_TABLES = A2_ROOT / "reports" / "tables"
-if not EDA_TABLES.is_dir():
-    EDA_TABLES = PREPROCESSED / "eda_tables"
-BASE_ZIP = A2_ROOT / "Base.csv.zip"
+DATASET = ROOT / "data"
+# EDA tables (A2-09): a copy of the BAF EDA notebook's tables, taken 06/11 (same files).
+EDA_TABLES = PREPROCESSED / "eda_tables"
+# Raw BAF Base, in the BAF project's raw-data folder (Base.csv, or the Kaggle Base.csv.zip).
+BASE_ZIP = REPO / "projects" / "baf" / "data" / "raw" / "Base.csv"
+if not BASE_ZIP.exists():
+    BASE_ZIP = BASE_ZIP.with_name("Base.csv.zip")
 ARTIFACT = ML_REPO / "artifacts" / "production_model.joblib"
 MODEL_CARD = ML_REPO / "artifacts" / "model_card.json"
 if not MODEL_CARD.exists():

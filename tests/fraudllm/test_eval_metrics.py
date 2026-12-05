@@ -17,10 +17,10 @@ import torch.nn.functional as F
 
 from evaluation import metrics as M
 from evaluation.baselines import CANNOT_ANSWER, template_answer
-from utils.prompt import format_score_context
+from core.prompt import format_score_context
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "dataset"
+ROOT = Path(__file__).resolve().parents[2] / "fraudllm"
+DATA = ROOT / "data"
 
 CTX = format_score_context(
     0.8585, 0.7462,
@@ -269,8 +269,8 @@ TINY = {"vocab_size": 50257, "context_length": 1024, "emb_dim": 32, "n_heads": 2
 def test_generate_answer_equals_plain_greedy():
     """With the KV cache and stop_fn the tokens equal plain uncached greedy decoding (up to a '###' stop)."""
     from evaluation import run_eval
-    from training_model.gpt_model import GPTModel
-    from utils.generate import generate, ids_to_text_until_eos, text_to_ids
+    from core.gpt_model import GPTModel
+    from core.generate import generate, ids_to_text_until_eos, text_to_ids
 
     torch.manual_seed(42)
     model = GPTModel(TINY).eval()
@@ -304,7 +304,7 @@ class _Scripted(torch.nn.Module):
 
 def test_generate_answer_eos_and_template_stop():
     from evaluation import run_eval
-    from utils.generate import get_tokenizer
+    from core.generate import get_tokenizer
 
     enc = get_tokenizer()
     ans = enc.encode("The model score is 0.8585.")
@@ -317,8 +317,8 @@ def test_generate_answer_eos_and_template_stop():
 
 def test_response_loss_matches_masked_mean():
     from evaluation import run_eval
-    from training_model.gpt_model import GPTModel
-    from training_model.sft_data import IGNORE_INDEX, collate, encode_example
+    from core.gpt_model import GPTModel
+    from core.sft_data import IGNORE_INDEX, collate, encode_example
 
     torch.manual_seed(42)
     model = GPTModel(TINY).eval()

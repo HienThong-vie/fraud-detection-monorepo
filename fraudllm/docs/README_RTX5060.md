@@ -4,11 +4,10 @@ This project uses a custom GPT-2 XL architecture, pretrained GPT-2 weights and r
 
 ## Windows setup
 
-Clone the repository and open the folder in PyCharm:
+Open the repository folder in PyCharm and start in `fraudllm/`:
 
 ```powershell
-git clone https://github.com/KennyDao1324/fraudlm-v2-5060.git
-cd fraudlm-v2-5060
+cd fraudllm
 py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -18,7 +17,7 @@ Install a CUDA-compatible PyTorch build using the [official installer](https://p
 
 ```powershell
 python -m pip install -r requirements-rtx5060.txt
-python utils/check_cuda.py
+python core/check_cuda.py
 ```
 
 The check must report CUDA and the RTX 5060. Select `.venv` as the PyCharm interpreter. Weights, source prediction files and private generated datasets are not included in a clone.
@@ -31,7 +30,7 @@ On the Mac with the source prediction files installed:
 python preprocess_data/build_multisource_sft.py
 ```
 
-The default selects at most 500 cases per source, preserves the original instruction training data, omits model-fact targets and writes `dataset_final_v2/`. Original validation/test contexts exposed during the completed run are screened out using its private training file (`--prior-training-file`); the builder stops if this required audit input is absent. Source paths, prediction-file hashes and original CSV data-row indices are recorded. Earlier data directories remain unchanged for reproducibility.
+The default selects at most 500 cases per source, preserves the original instruction training data, omits model-fact targets and writes `data/final_v2/`. Original validation/test contexts exposed during the completed run are screened out using its private training file (`--prior-training-file`); the builder stops if this required audit input is absent. Source paths, prediction-file hashes and original CSV data-row indices are recorded. Earlier data directories remain unchanged for reproducibility.
 
 Sources are BAF, IEEE-CIS, PaySim, Fraud Detection Handbook, Sparkov, BankSim, ULB and Elliptic: five synthetic and three real/anonymized sources. Elliptic is an offline cryptocurrency AML benchmark. Observed inputs are not feature attributions. Target labels are excluded from case prompts.
 
@@ -40,38 +39,38 @@ Some classifier test predictions are used for LLM training. This does not change
 Transfer refreshed data and the completed adapter privately:
 
 ```bash
-python utils/package_pc_inputs.py --adapter checkpoint/xl_r16_multidata_5060_v1/lora_adapter.pt
+python core/package_pc_inputs.py --adapter checkpoints/xl_r16_multidata_5060_v1/lora_adapter.pt
 ```
 
-Extract the private ZIP into the Windows repository root. Keep it off GitHub. Redistribution permission remains a separate issue; see [distribution status](DISTRIBUTION.md).
+Extract the private ZIP into the `fraudllm/` folder of the Windows copy. Keep it off GitHub. Redistribution permission remains a separate issue; see [distribution status](../../docs/DISTRIBUTION.md).
 
 ## Train a separate refreshed run
 
-Install the completed adapter and its `run_config.json` in `checkpoint/xl_r16_multidata_5060_v1/`, then:
+Install the completed adapter and its `run_config.json` in `checkpoints/xl_r16_multidata_5060_v1/`, then:
 
 ```powershell
-python training_model/train_sft.py --config configs/rtx5060_final_models.json
+python core/train_sft.py --config ../configs/fraudllm/train_rtx5060_final_models.json
 ```
 
-Or choose **Train final models RTX 5060** in PyCharm. This writes `xl_r16_final_models_5060_v1`, leaving the completed run untouched. Settings use FP16 base weights, AMP, gradient checkpointing, batch 1 and accumulation 8. Inspect saved data truncation counters before accepting a run.
+This writes `xl_r16_final_models_5060_v1`, leaving the completed run untouched. Settings use FP16 base weights, AMP, gradient checkpointing, batch 1 and accumulation 8. Inspect saved data truncation counters before accepting a run.
 
 Resume with:
 
 ```powershell
-python training_model/train_sft.py --config configs/rtx5060_final_models.json --init_adapter= --resume auto
+python core/train_sft.py --config ../configs/fraudllm/train_rtx5060_final_models.json --init_adapter= --resume auto
 ```
 
 Initial-adapter provenance is restored automatically. For a new reproducibility experiment, add `--deterministic on` and set `$env:CUBLAS_WORKSPACE_CONFIG=":4096:8"` before starting Python. Strict CUDA repeatability remains unverified; no test is silently skipped to claim success.
 
-The historical **Train FraudLM RTX 5060** configuration and `configs/rtx5060_8gb.json` remain for reproducing the completed run, not training refreshed data.
+The historical configuration `configs/fraudllm/train_rtx5060_8gb.json` (repository root) remains for reproducing the completed run, not training refreshed data.
 
 ## Chat
 
 ```powershell
-python chat_multisource.py --adapter checkpoint/xl_r16_multidata_5060_v1/lora_adapter.pt --max-new-tokens 200
+python chat.py --adapter checkpoints/xl_r16_multidata_5060_v1/lora_adapter.pt --max-new-tokens 200
 ```
 
-The default store is `dataset_final_v2/prediction_store.jsonl`. The completed adapter has not been retrained on it. Try:
+The default store is `data/final_v2/prediction_store.jsonl`. The completed adapter has not been retrained on it. Try:
 
 ```text
 datasets
@@ -87,7 +86,7 @@ Every generated answer passes the shared answer guard; case answers also receive
 
 ```bash
 python evaluation/compare_original_validation.py --device cpu
-python -m pytest tests/test_review_fixes.py tests/test_multisource.py tests/test_multisource_debug.py -q
+python -m pytest ../tests/fraudllm/test_review_fixes.py ../tests/fraudllm/test_multisource.py ../tests/fraudllm/test_multisource_debug.py -q
 ```
 
-The comparison uses the same original 500 validation rows for both adapters and separately screens original BAF contexts exposed during continued training. It is diagnostic loss, not an independent semantic-quality test. See [grounding status](FINAL_GROUNDING.md) for generation checks and remaining limitations.
+The comparison uses the same original 500 validation rows for both adapters and separately screens original BAF contexts exposed during continued training. It is diagnostic loss, not an independent semantic-quality test. See [grounding status](../../docs/ARCHITECTURE_AND_LOGS.md#final-grounding) for generation checks and remaining limitations.

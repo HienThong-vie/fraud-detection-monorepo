@@ -7,7 +7,7 @@ label -100, which `F.cross_entropy(..., ignore_index=-100)` skips; the response 
 keep their real ids. Batches group examples of similar length so little compute is spent on padding.
 
 The prompt template is never re-written here: every example goes through
-`utils.prompt.format_example`, the one template shared with the chat demo (PLAN Section 3).
+`core.prompt.format_example`, the one template shared with the chat demo (PLAN Section 3).
 
 Author: FraudLM v2 team (COS30049.2-1).
 Masked instruction fine-tuning follows Raschka, S. (2024) *Build a Large Language Model (From
@@ -22,7 +22,7 @@ from pathlib import Path
 import tiktoken
 import torch
 
-from utils.prompt import EOS_TEXT, format_example
+from core.prompt import EOS_TEXT, format_example
 
 EOS_ID = 50256        # "<|endoftext|>" in the GPT-2 vocabulary (PLAN D4)
 IGNORE_INDEX = -100   # label value that cross_entropy ignores

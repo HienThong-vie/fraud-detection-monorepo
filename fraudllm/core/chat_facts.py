@@ -8,8 +8,8 @@ out exactly as in training (SYSTEM_RULES, then the header, then "- <line>" per f
 the number of the answer against these lines.
 
 The lines are NOT re-implemented here: `FactIndex.load()` imports `load_facts()` from the data-builder's
-`preprocess_data/facts.py` (read-only), which reads the EDA tables in ../reports/tables and the team model
-card in preprocessed/_ml_repo. Nothing is chosen by the model; selection is deterministic (a question-seeded
+`preprocess_data/facts.py` (read-only), which reads the EDA tables in data/eda_tables and the team model
+card in data/_ml_repo. Nothing is chosen by the model; selection is deterministic (a question-seeded
 random generator picks the distractor lines, as the training builder did with its own generator).
 
 Author: FraudLM v2 team (COS30049.2-1).
@@ -23,7 +23,7 @@ import re
 import zlib
 from dataclasses import dataclass
 
-from utils.prompt import FEATURE_LABELS, SYSTEM_RULES
+from core.prompt import FEATURE_LABELS, SYSTEM_RULES
 
 MAX_LINES = 8  # training contexts had 2-8 lines; 8 lines are about 250 tokens
 

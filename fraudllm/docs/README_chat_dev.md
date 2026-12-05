@@ -1,31 +1,31 @@
 # FraudLM v2 chat demo: developer notes (facts only)
 
 Developer reference for the original single-source chat. For current multi-source setup, see [README_RTX5060.md](README_RTX5060.md).
-All commands run from `llm_ver2/` with the project venv (`.venv/Scripts/python`) or the conda env `fraudlm2`.
+All commands run from `fraudllm/` with the project venv (`.venv/Scripts/python`) or the conda env `fraudlm2`.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `chat.py` | CLI + `Engine` (loads GPT-2, merges the LoRA adapter, greedy generation) + `ChatSession` (commands, focus, guard hooks) |
-| `utils/guard.py` | Deterministic question guard + answer guard + fixed texts + `AppContext` (no torch, no model) |
-| `utils/chat_facts.py` | `FactIndex`: picks the fact lines for a dataset / model question and lays out the `### Input:` exactly like the training `dataset_fact` rows (imports `load_facts()` from `preprocess_data/facts.py`, read-only) |
-| `tests/test_guard.py` | 127 tests: refusals, protected attributes, invented numbers, contradictions, reference answers pass |
-| `tests/test_chat.py` | 33 tests: session logic with a fake generator (incl. fact routing), scripted gpt2-small session, cached == uncached text, dummy adapter, error exits |
-| `tests/test_chat_facts.py` | 42 tests: block layout, line selection per question type, coverage of the reference answers |
-| `preprocessed/ml_scores_months6_7_demo.csv` | Only source of applications (600 rows, test months 6-7, built by data-builder) |
+| `chat_run1.py` | CLI + `Engine` (loads GPT-2, merges the LoRA adapter, greedy generation) + `ChatSession` (commands, focus, guard hooks) |
+| `core/guard.py` | Deterministic question guard + answer guard + fixed texts + `AppContext` (no torch, no model) |
+| `core/chat_facts.py` | `FactIndex`: picks the fact lines for a dataset / model question and lays out the `### Input:` exactly like the training `dataset_fact` rows (imports `load_facts()` from `preprocess_data/facts.py`, read-only) |
+| `../tests/fraudllm/test_guard.py` | 127 tests: refusals, protected attributes, invented numbers, contradictions, reference answers pass |
+| `../tests/fraudllm/test_chat.py` | 33 tests: session logic with a fake generator (incl. fact routing), scripted gpt2-small session, cached == uncached text, dummy adapter, error exits |
+| `../tests/fraudllm/test_chat_facts.py` | 42 tests: block layout, line selection per question type, coverage of the reference answers |
+| `data/ml_scores_months6_7_demo.csv` | Only source of applications (600 rows, test months 6-7, built by data-builder) |
 
 ## Run
 
 ```
 # base GPT-2 small, no adapter (testing; answers are poor, the guard replaces most of them)
-.venv/Scripts/python chat.py --size gpt2-small
+.venv/Scripts/python chat_run1.py --size gpt2-small
 
 # fine-tuned model (adapter from the Kaggle run); size is read from run_config.json next to the adapter
-.venv/Scripts/python chat.py --size gpt2-xl --adapter checkpoint/<run_id>/lora_adapter.pt --device cuda
+.venv/Scripts/python chat_run1.py --size gpt2-xl --adapter checkpoints/<run_id>/lora_adapter.pt --device cuda
 
 # non-interactive: each --once is one input line, in order (also works with piped stdin)
-.venv/Scripts/python chat.py --size gpt2-small --once "explain 795470" --once "/none" --once "quit"
+.venv/Scripts/python chat_run1.py --size gpt2-small --once "explain 795470" --once "/none" --once "quit"
 ```
 
 | Flag | Default | Meaning |
@@ -68,10 +68,10 @@ Git Bash on Windows rewrites an argument that starts with `/` (turns `/none` int
 6. Answer guard (`guard.check_answer`), then footer "Decision support only. Model output can be wrong."; for a fact answer the guard's number check runs against the
    fact block, and a rejected answer is replaced by "I could not produce a reliable answer from the facts" + the lines.
 
-## Fact lines (`utils/chat_facts.py`)
+## Fact lines (`core/chat_facts.py`)
 
 - Source: `preprocess_data.facts.load_facts()` (154 lines: 43 level, 26 each recall/assoc/psi, 12 numeric, 8 pattern, 6 month, 4 model, 2 corr, 1 total) reads
-  `../reports/tables/eda_*.csv` and `preprocessed/_ml_repo/artifacts/model_card.json`; loaded once at start-up (about 1 s). If either is missing the chat prints a warning and
+  `data/eda_tables/eda_*.csv` and `data/_ml_repo/artifacts/model_card.json`; loaded once at start-up (about 1 s). If either is missing the chat prints a warning and
   data questions get no facts (`--no-facts` does the same on purpose).
 - Selection is keyword matching, deterministic (distractor lines drawn with a generator seeded by the question): a feature is found by its plain-language name
   (token overlap with `FEATURE_LABELS`) or by a level word (`windows`, `BA`, `TELEAPP`); the family by cue words (drift/PSI, correlat, Cramer/associat, median/KS,
@@ -95,7 +95,7 @@ Git Bash on Windows rewrites an argument that starts with `/` (turns `/none` int
 | nonsense | template header leaking (`### Response`), a sentence repeated 3 times, answer = the question, empty, with a context: no word about score/flag/factors/data |
 | rewrite (not replaced) | "probability" -> "model score" (kept when negated: "not a probability of fraud") |
 
-Measured on the dataset (`tests/test_guard.py`): the guard leaves 100% of the reference answers unchanged:
+Measured on the dataset (`../tests/fraudllm/test_guard.py`): the guard leaves 100% of the reference answers unchanged:
 explain_score, policy, dataset_fact (grounded, val+test and also the 10,800 non-general train rows) and banking_qa.
 
 ## Dtype / merge (PLAN §3 rule, G1 review)
@@ -108,18 +108,18 @@ Dummy-adapter test: merged model equals the unmerged LoRA model (max logit diff 
 - gpt2-small, CPU, this PC, with the KV cache (model-builder, 07:28): load 3-5 s; 18 new tokens after a 174-token prompt in 0.8 s, 20 after a 252-token prompt in 0.9 s
   (before the cache: about 0.23 s per token, 24 tokens in 5.6 s).
 - Not measured (estimates scaled by parameter count): gpt2-xl on this CPU about 12x slower than small and about 6.2 GB RAM fp32 (+ loader overhead); the banner prints a note.
-  gpt2-xl needs `checkpoint/pretrained/gpt2-xl/model.safetensors` (6.4 GB; downloaded from the HF hub on the first run, needs internet once).
+  gpt2-xl needs `checkpoints/pretrained/gpt2-xl/model.safetensors` (6.4 GB; downloaded from the HF hub on the first run, needs internet once).
 - Adapter size: rank 16 on XL = 22,118,400 trainable params, about 88 MB in fp32.
 
 ## Tests
 
-`.venv/Scripts/python -m pytest tests/test_guard.py tests/test_chat_facts.py tests/test_chat.py -q` (about 40 s; the chat tests load gpt2-small and skip if it is not cached;
+`.venv/Scripts/python -m pytest ../tests/fraudllm/test_guard.py ../tests/fraudllm/test_chat_facts.py ../tests/fraudllm/test_chat.py -q` (about 40 s; the chat tests load gpt2-small and skip if it is not cached;
 the fact tests skip if the EDA tables / model card are not on the machine).
 
 ## Open issues / decisions for the lead
 
-- The fact lines need `../reports/tables/eda_*.csv` and `preprocessed/_ml_repo/artifacts/model_card.json` at run time. For a demo machine without them the data-builder
-  should expose a snapshot (for example `dataset/fraudlm_facts.json` with family, group, key, line, vals, raw per fact) that `FactIndex` can load instead of `load_facts()`.
+- The fact lines need `data/eda_tables/eda_*.csv` and `data/_ml_repo/artifacts/model_card.json` at run time. For a demo machine without them the data-builder
+  should expose a snapshot (for example `data/fraudlm_facts.json` with family, group, key, line, vals, raw per fact) that `FactIndex` can load instead of `load_facts()`.
 - Fact questions are answered from at most 8 lines chosen by keywords; a question phrased far from the training wordings can get the default (unrelated) lines and then the
   model should say it is not in the facts. Concept questions that mention "threshold" or "model" (about 1% of banking_qa) are routed to the classifier facts.
 - Only gpt2-small was run here; the XL / adapter path is exercised only with a dummy rank-4 adapter. `--device cuda` and bf16 on CPU are untested (no CUDA on this PC).

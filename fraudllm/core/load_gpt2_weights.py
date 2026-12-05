@@ -21,12 +21,12 @@ from pathlib import Path
 import torch
 from safetensors.torch import load_file
 
-# Make `training_model` importable when this file is run directly as a script.
+# Make `core` importable when this file is run directly as a script.
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from training_model.gpt_model import GPT_CONFIGS, GPTModel  # noqa: E402
+from core.gpt_model import GPT_CONFIGS, GPTModel  # noqa: E402
 
 # Our size name -> Hugging Face repo that hosts OpenAI's released weights.
 HF_REPOS = {
@@ -38,7 +38,7 @@ HF_REPOS = {
 WEIGHTS_FILE = "model.safetensors"
 
 
-def download_gpt2_weights(size, cache_dir="checkpoint/pretrained"):
+def download_gpt2_weights(size, cache_dir="checkpoints/pretrained"):
     """Return the local path of `model.safetensors` for `size`, downloading it once if needed.
 
     huggingface_hub resumes a broken download and shows a progress bar, which matters for
@@ -108,7 +108,7 @@ def map_hf_to_ours(hf_state, cfg):
     return ours
 
 
-def load_pretrained_gpt2(size, cache_dir="checkpoint/pretrained", device="cpu", dtype=torch.float32):
+def load_pretrained_gpt2(size, cache_dir="checkpoints/pretrained", device="cpu", dtype=torch.float32):
     """Build a GPTModel of `size` and fill it with OpenAI's pretrained GPT-2 weights.
 
     Returns the model in eval mode on `device` with parameters in `dtype`.
@@ -173,7 +173,7 @@ def load_pretrained_gpt2(size, cache_dir="checkpoint/pretrained", device="cpu", 
 
 
 if __name__ == "__main__":
-    # Usage: python utils/load_gpt2_weights.py gpt2-small
+    # Usage: python core/load_gpt2_weights.py gpt2-small
     size_arg = sys.argv[1] if len(sys.argv) > 1 else "gpt2-small"
-    os.chdir(_PROJECT_ROOT)  # so the default cache_dir resolves inside llm_ver2/
+    os.chdir(_PROJECT_ROOT)  # so the default cache_dir resolves inside fraudllm/
     load_pretrained_gpt2(size_arg)

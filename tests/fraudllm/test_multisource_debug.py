@@ -1,7 +1,7 @@
 import pytest
 
-from chat_multisource import MultiSourceSession, main, parser
-from utils.multisource_prompt import guard_prediction_answer, prediction_guard_reasons
+from chat import MultiSourceSession, main, parser
+from core.multisource_prompt import guard_prediction_answer, prediction_guard_reasons
 
 
 CASE = {"case_key": "demo:7", "source_id": "demo", "case_id": "7",
@@ -78,7 +78,7 @@ def test_debug_free_text_is_checked_without_case_context():
 
 
 def test_cli_debug_flag_reaches_session(tmp_path, monkeypatch, capsys):
-    import chat_multisource as chat
+    import chat
     adapter, store = tmp_path / "adapter.pt", tmp_path / "store.jsonl"
     adapter.touch()
     store.touch()

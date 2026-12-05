@@ -1,5 +1,5 @@
 """
-Tests for chat.py: the session logic (commands, application focus, guard hooks) with a fake generator,
+Tests for chat_run1.py: the session logic (commands, application focus, guard hooks) with a fake generator,
 plus a scripted end-to-end session with the real gpt2-small base model on the CPU, a dummy LoRA adapter
 (merge equals the unmerged model), and the error exits.
 
@@ -15,17 +15,17 @@ from pathlib import Path
 import pytest
 import torch
 
-from chat import CACHE_DIR, DEMO_FILE, ChatSession, Engine, load_demo_apps
-from utils.guard import FOOTER
-from utils.prompt import format_prompt
+from chat_run1 import CACHE_DIR, DEMO_FILE, ChatSession, Engine, load_demo_apps
+from core.guard import FOOTER
+from core.prompt import format_prompt
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "fraudllm"
 APPS, _SKIPPED = load_demo_apps(DEMO_FILE)
 NOT_FLAGGED_ID = 795470   # score 0.7137, below the threshold 0.7462
 FLAGGED_ID = 796030       # score 0.8218, flagged
 
 needs_small = pytest.mark.skipif(not (CACHE_DIR / "gpt2-small" / "model.safetensors").exists(),
-                                 reason="gpt2-small weights are not cached (run utils/load_gpt2_weights.py once)")
+                                 reason="gpt2-small weights are not cached (run core/load_gpt2_weights.py once)")
 
 
 class Fake:
@@ -239,7 +239,7 @@ def test_a_very_long_question_is_cut_so_the_prompt_fits_the_window():
 
 @pytest.fixture(scope="module")
 def fact_index():
-    from utils.chat_facts import FactIndex
+    from core.chat_facts import FactIndex
 
     try:
         return FactIndex.load()
@@ -311,7 +311,7 @@ def test_fact_questions_still_pass_the_question_guard(fact_index):
 # ------------------------------------------------------------------ real model, CPU, gpt2-small
 
 def run_chat(*args, lines=(), timeout=420):
-    cmd = [sys.executable, str(ROOT / "chat.py"), *args]
+    cmd = [sys.executable, str(ROOT / "chat_run1.py"), *args]
     for line in lines:
         cmd += ["--once", line]
     env = {**__import__("os").environ, "PYTHONIOENCODING": "utf-8", "MSYS_NO_PATHCONV": "1"}
@@ -342,9 +342,9 @@ def test_scripted_session_runs_end_to_end_with_gpt2_small():
 
 @needs_small
 def test_dummy_adapter_is_merged_and_equals_the_unmerged_model(tmp_path):
-    from training_model.lora import LinearWithLoRA, apply_lora, lora_state_dict
-    from utils.generate import text_to_ids
-    from utils.load_gpt2_weights import load_pretrained_gpt2
+    from core.lora import LinearWithLoRA, apply_lora, lora_state_dict
+    from core.generate import text_to_ids
+    from core.load_gpt2_weights import load_pretrained_gpt2
 
     ref = load_pretrained_gpt2("gpt2-small", cache_dir=str(CACHE_DIR), device="cpu", dtype=torch.float32)
     apply_lora(ref, rank=4, alpha=8, targets=("attn", "ff"))
@@ -368,7 +368,7 @@ def test_dummy_adapter_is_merged_and_equals_the_unmerged_model(tmp_path):
         a, b = engine.model(ids), ref(ids)
     assert (a - b).abs().max().item() < 1e-3  # fp32 rounding only (G1 review: ~1e-4 at logits of ~100)
 
-    # the engine builds the prompt through utils.prompt.format_prompt and stops on its own
+    # the engine builds the prompt through core.prompt.format_prompt and stops on its own
     reply, info = engine.generate("How do I report a lost card?", "")
     assert info["prompt"] == format_prompt("How do I report a lost card?", "")
     assert info["new_tokens"] <= 8 and info["stop"] in ("eos", "marker", "limit")
@@ -378,8 +378,8 @@ def test_dummy_adapter_is_merged_and_equals_the_unmerged_model(tmp_path):
 @needs_small
 def test_engine_uses_the_cache_and_stops_at_a_new_section_header():
     """The KV-cached generate with a stop hook gives the same text as plain uncached greedy decoding."""
-    import chat as chat_module
-    from utils.generate import generate, ids_to_text_until_eos, text_to_ids
+    import chat_run1 as chat_module
+    from core.generate import generate, ids_to_text_until_eos, text_to_ids
 
     engine = Engine("gpt2-small", None, "cpu", "fp32", CACHE_DIR, None, None, 60, log=lambda *_: None)
     q = "What is the fraud rate for housing status BA?"
@@ -396,8 +396,8 @@ def test_engine_uses_the_cache_and_stops_at_a_new_section_header():
 
 @needs_small
 def test_cli_with_the_dummy_adapter_prints_the_adapter_in_the_banner(tmp_path):
-    from training_model.lora import apply_lora, lora_state_dict
-    from utils.load_gpt2_weights import load_pretrained_gpt2
+    from core.lora import apply_lora, lora_state_dict
+    from core.load_gpt2_weights import load_pretrained_gpt2
 
     m = load_pretrained_gpt2("gpt2-small", cache_dir=str(CACHE_DIR), device="cpu", dtype=torch.float32)
     apply_lora(m, rank=2, alpha=4, targets=("attn",))
@@ -409,7 +409,7 @@ def test_cli_with_the_dummy_adapter_prints_the_adapter_in_the_banner(tmp_path):
 
 
 def test_missing_adapter_file_is_a_clean_error():
-    p = run_chat("--size", "gpt2-small", "--adapter", str(ROOT / "checkpoint" / "no_such_run" / "lora_adapter.pt"), lines=["quit"])
+    p = run_chat("--size", "gpt2-small", "--adapter", str(ROOT / "checkpoints" / "no_such_run" / "lora_adapter.pt"), lines=["quit"])
     assert p.returncode == 2 and "adapter file not found" in p.stderr and "Traceback" not in p.stderr
 
 

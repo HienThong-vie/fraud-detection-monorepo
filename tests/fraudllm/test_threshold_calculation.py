@@ -2,8 +2,8 @@
 
 import pytest
 
-from chat_multisource import MultiSourceSession
-from utils.multisource_prompt import calculated_threshold_answer
+from chat import MultiSourceSession
+from core.multisource_prompt import calculated_threshold_answer
 
 
 QUESTION = "What is the difference between this case's model score and its review threshold?"

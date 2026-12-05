@@ -5,11 +5,11 @@ import pytest
 import torch
 
 from preprocess_data.build_multisource_sft import balanced_sample, make_example, read_source
-from chat_multisource import MultiSourceSession
-from training_model.gpt_model import GPTModel
-from training_model.lora import apply_lora, lora_state_dict
-from training_model.train_sft import load_initial_adapter, parse_config
-from utils.multisource_prompt import format_prediction_context, guard_prediction_answer
+from chat import MultiSourceSession
+from core.gpt_model import GPTModel
+from core.lora import apply_lora, lora_state_dict
+from core.train_sft import load_initial_adapter, parse_config
+from core.multisource_prompt import format_prediction_context, guard_prediction_answer
 
 TINY = {"vocab_size": 100, "context_length": 16, "emb_dim": 16, "n_heads": 4,
         "n_layers": 1, "drop_rate": 0.0, "qkv_bias": True}

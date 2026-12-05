@@ -1,6 +1,6 @@
 """Download the public instruction sets used for the `banking_qa` and `general` tasks.
 
-Files go to preprocessed/raw/<name>/ (gitignored). Plain HTTPS downloads from the public Hugging Face hub,
+Files go to data/raw/<name>/ (gitignored). Plain HTTPS downloads from the public Hugging Face hub,
 no account or token needed (and none is read). Licences were checked on the dataset cards on 2026-11-06.
 
     bitext_retail_banking : Bitext-retail-banking-llm-chatbot-training-dataset, CDLA-Sharing-1.0, 25,545 rows
@@ -10,7 +10,7 @@ Considered and not used (see dataset/SOURCES.md): Josephgflowers/Finance-Instruc
 fraud-related questions refer to a missing text, so too noisy), gbharti/finance-alpaca (forum answers,
 licence provenance unclear), databricks-dolly-15k (CC-BY-SA-3.0, ShareAlike).
 
-Run from llm_ver2/:  .venv/Scripts/python -m preprocess_data.fetch_public
+Run from fraudllm/:  .venv/Scripts/python -m preprocess_data.fetch_public
 
 Author: FraudLM v2 team (COS30049.2-1).
 """

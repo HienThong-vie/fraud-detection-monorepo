@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import random
 
-from utils.prompt import DIRECTION_BASIS, FEATURE_LABELS, format_value
+from core.prompt import DIRECTION_BASIS, FEATURE_LABELS, format_value
 
 REL = DIRECTION_BASIS
 

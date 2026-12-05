@@ -19,7 +19,7 @@ from pathlib import Path
 
 import torch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "fraudllm"
 
 
 def _load(path, name):
@@ -57,8 +57,8 @@ def test_committed_bundle_is_current():
 
 def test_feasibility_measure_runs_one_lora_step_on_tiny_model():
     feas = _load(ROOT / "kaggle" / "feasibility.py", "feasibility")
-    from training_model.gpt_model import GPTModel
-    from training_model.lora import apply_lora, lora_state_dict
+    from core.gpt_model import GPTModel
+    from core.lora import apply_lora, lora_state_dict
 
     torch.manual_seed(42)
     cfg = {"vocab_size": 50257, "context_length": 64, "drop_rate": 0.0, "qkv_bias": True,
@@ -90,12 +90,12 @@ import csv  # noqa: E402
 
 import pytest  # noqa: E402
 
-PRETRAINED = ROOT / "checkpoint" / "pretrained" / "gpt2-small" / "model.safetensors"
+PRETRAINED = ROOT / "checkpoints" / "pretrained" / "gpt2-small" / "model.safetensors"
 needs_small = pytest.mark.skipif(not PRETRAINED.exists(), reason="gpt2-small weights not downloaded")
 
 
 def _args(out_dir, run_id, *extra):
-    return ["--size", "gpt2-small", "--cache_dir", str(ROOT / "checkpoint" / "pretrained"),
+    return ["--size", "gpt2-small", "--cache_dir", str(ROOT / "checkpoints" / "pretrained"),
             "--out_dir", str(out_dir), "--run_id", run_id, "--resume", "",
             "--max_train_rows", "32", "--max_val_rows", "16", "--eval_rows", "8", "--max_steps", "10",
             "--micro_batch", "2", "--grad_accum", "1", "--lr", "3e-4",
@@ -109,7 +109,7 @@ def _log(run_dir):
 
 @pytest.fixture(scope="module")
 def train_sft():
-    from training_model import train_sft as mod
+    from core import train_sft as mod
     return mod
 
 

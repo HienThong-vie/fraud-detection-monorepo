@@ -4,7 +4,7 @@
       "id": "baf_base",
       "name": "BAF Base",
       "kind": "synthetic",
-      "prediction_file": "preprocessed/ml_scores.csv",
+      "prediction_file": "data/ml_scores.csv",
       "id_column": "app_id",
       "score_column": "score",
       "threshold": 0.7462441115071242,

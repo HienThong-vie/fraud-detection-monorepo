@@ -2,7 +2,7 @@
 G5 evaluation job for Kaggle: run the evaluator's harness (evaluation/run_eval.py) for B0, FT and B1.
 
 Purpose: one notebook cell that, in a Kaggle "Save & Run All" commit,
-- finds the trained adapter (`checkpoint/<run_id>/lora_adapter.pt` + `run_config.json`) and the dataset
+- finds the trained adapter (`checkpoints/<run_id>/lora_adapter.pt` + `run_config.json`) and the dataset
   (`fraudlm_sft_test.json`, `fraudlm_demo_months67.json`) under /kaggle/input/**,
 - runs B0 (rule responder), FT (base GPT-2 + LoRA adapter) and B1 (the same base GPT-2 without the adapter)
   on the test split (500 rows) and the months 6-7 demo file (300 rows),
@@ -18,7 +18,7 @@ CUDA by default), the LoRA adapter is applied after it and kept unmerged in fp32
 This file only orchestrates; the metrics and generation are the evaluator's code (evaluation/).
 
 Usage
-  repo, CPU:  .venv/Scripts/python kaggle/eval_job.py --adapter checkpoint/<run_id>/lora_adapter.pt --limit 3
+  repo, CPU:  .venv/Scripts/python kaggle/eval_job.py --adapter checkpoints/<run_id>/lora_adapter.pt --limit 3
   Kaggle:     kaggle/make_bundle.py --only eval -> kaggle/eval_bundle.py, see kaggle/RUNBOOK_G5.md
               (script kernel: the lead prepends `import sys; sys.argv = [...]`; every option is a flag)
 
@@ -78,7 +78,7 @@ def find_adapter(arg, run_id):
         if not p.exists():
             raise SystemExit(f"[eval_job] adapter not found: {p}")
         return p
-    roots = [Path("checkpoint")] + ([INPUT_ROOT] if INPUT_ROOT.exists() else [])
+    roots = [Path("checkpoints")] + ([INPUT_ROOT] if INPUT_ROOT.exists() else [])
     hits = []
     for root in roots:
         if root.exists():
@@ -86,7 +86,7 @@ def find_adapter(arg, run_id):
     if run_id:
         hits = [p for p in hits if p.parent.name == run_id]
     if not hits:
-        raise SystemExit("[eval_job] no checkpoint/<run_id>/lora_adapter.pt with run_config.json found. On Kaggle: "
+        raise SystemExit("[eval_job] no checkpoints/<run_id>/lora_adapter.pt with run_config.json found. On Kaggle: "
                          "+ Add Input -> Your Work -> Notebooks -> fraudlm-train (see kaggle/RUNBOOK_G5.md).")
     if len({p.parent.name for p in hits}) > 1:
         raise SystemExit(f"[eval_job] adapters of several runs found {sorted({p.parent.name for p in hits})}; "
@@ -99,7 +99,7 @@ def find_data_dir(arg):
     name = "fraudlm_sft_test.json"
     if arg and arg != "auto":
         return Path(arg)
-    for d in [Path("dataset")] + ([] if _PROJECT_ROOT is None else [_PROJECT_ROOT / "dataset"]):
+    for d in [Path("data")] + ([] if _PROJECT_ROOT is None else [_PROJECT_ROOT / "data"]):
         if (d / name).exists():
             return d
     if INPUT_ROOT.exists():
@@ -174,8 +174,8 @@ def parse_args(argv=None):
     p.add_argument("--max_new_tokens", type=int, default=MAX_NEW_TOKENS)
     p.add_argument("--base_dtype", default="", help="fp16/fp32; default = the training run's base_dtype")
     # Locally the default is under checkpoint/ (ours), never inside the evaluator's evaluation/results/.
-    p.add_argument("--out_root", default="/kaggle/working/evaluation" if on_kaggle() else "checkpoint/eval_job")
-    p.add_argument("--cache_dir", default="/tmp/fraudlm_pretrained" if on_kaggle() else "checkpoint/pretrained")
+    p.add_argument("--out_root", default="/kaggle/working/evaluation" if on_kaggle() else "checkpoints/eval_job")
+    p.add_argument("--cache_dir", default="/tmp/fraudlm_pretrained" if on_kaggle() else "checkpoints/pretrained")
     p.add_argument("--device", default="auto")
     args, unknown = p.parse_known_args(argv)  # ignore Jupyter's "-f kernel.json"
     unknown = [u for u in unknown if u.startswith("--")]

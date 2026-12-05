@@ -2,7 +2,7 @@
 
 FraudLM uses a custom GPT-2 architecture, pretrained weights and LoRA instruction fine-tuning. It supports analyst review, not independent fraud classification or customer decisions.
 
-- Follow `DEVICE_GUIDE.md` for this branch's interpreter, hardware and run commands. The Mac profile uses CPU; the RTX 5060 profile uses CUDA.
+- Follow `DEVICE_GUIDE.md` for the device profiles, interpreter, hardware and run commands. The CPU profile uses the CPU; the Colab and RTX 5060 profiles use CUDA.
 - `PLAN.md` records the original architecture decisions, module interfaces and validation gates. `TEAM_LOG.md` preserves technical run notes; historical hardware and model references may differ from the current device profile.
 - Test model changes on `gpt2-small` and small inputs first. Keep long runs resumable and record seeds, configuration, data hashes and checkpoint hashes.
 - Preserve source attribution, licences and each training example's provenance. The `source` field is data lineage, not a code-author label.

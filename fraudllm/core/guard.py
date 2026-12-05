@@ -26,7 +26,7 @@ import re
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
-from utils.prompt import DIRECTION_BASIS, FEATURE_LABELS, format_score_context, format_value
+from core.prompt import DIRECTION_BASIS, FEATURE_LABELS, format_score_context, format_value
 
 FOOTER = "Decision support only. Model output can be wrong."
 GUARDED_TAG = "[guarded]"
@@ -38,7 +38,7 @@ GUARDED_TAG = "[guarded]"
 
 @dataclass(frozen=True)
 class AppContext:
-    """One scored demo application (a row of preprocessed/ml_scores_months6_7_demo.csv).
+    """One scored demo application (a row of data/ml_scores_months6_7_demo.csv).
 
     `factors` = [{"feature", "direction", "contribution", "value"}, ...], non-protected only.
     `label` is the ground truth of the demo data; the tool does not know it, so it is never part

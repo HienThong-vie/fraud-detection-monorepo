@@ -27,7 +27,7 @@ from __future__ import annotations
 import math
 import re
 
-from utils.prompt import FEATURE_LABELS
+from core.prompt import FEATURE_LABELS
 
 # --------------------------------------------------------------------------------------- numbers
 
@@ -77,7 +77,7 @@ _FACTOR_LINE = re.compile(r"^- (?P<name>.+?): (?P<value>.+?) \((?P<dir>raises|lo
 
 
 def parse_context(input_text: str) -> dict:
-    """Read the score context block made by utils.prompt.format_score_context (or a facts block).
+    """Read the score context block made by core.prompt.format_score_context (or a facts block).
 
     Returns score / threshold as the printed strings (None if absent), flagged (True / False / None),
     factors [{feature, name, value, direction}] in context order, and the fact lines of a facts block.
@@ -325,7 +325,7 @@ def rouge_l_f1(candidate: str, reference: str) -> float:
 _TEMPLATE_CONTINUATION = re.compile(r"\n\s*###|###\s*(Instruction|Input|Response)\b|Below is an instruction that describes")
 
 
-# Lines of the prompt's context block (utils.prompt.format_score_context / SYSTEM_RULES / facts header).
+# Lines of the prompt's context block (core.prompt.format_score_context / SYSTEM_RULES / facts header).
 # No reference answer contains any of them, so finding one means the model copied its input.
 _ECHO_RE = re.compile(r"model score: \d|review threshold: \d|^\s*main factors:|use only the facts given here|"
                       r"facts \(baf base|### input|^\s*result: (flagged for review|not flagged)\s*$", re.I | re.M)

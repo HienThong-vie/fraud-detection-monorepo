@@ -3,5 +3,5 @@
   "device": "cuda",
   "dtype": "fp16",
   "max_new_tokens": 200,
-  "training_config": "configs/rtx5060_final_models.json"
+  "training_config": "../configs/fraudllm/train_rtx5060_final_models.json"
 }

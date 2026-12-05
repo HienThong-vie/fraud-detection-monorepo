@@ -28,9 +28,9 @@ def signature(text):
 def screen(rows, training):
     """Map original displayed score/factors back to all matching legacy BAF IDs."""
     import pandas as pd
-    from utils.prompt import format_score_context
+    from core.prompt import format_score_context
     lookup = {}
-    for row in pd.read_csv(ROOT / 'preprocessed/ml_scores.csv').itertuples():
+    for row in pd.read_csv(ROOT / 'data/ml_scores.csv').itertuples():
         text = format_score_context(float(row.score), float(row.threshold), json.loads(row.top_factors), rules=False)
         lookup.setdefault(signature(text), set()).add(str(int(row.app_id)))
     exposed = {str(r['id']).removeprefix('multi_baf_base_') for r in training
@@ -50,18 +50,18 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--device', choices=['cpu', 'cuda'], default='cpu')
     ap.add_argument('--threads', type=int, default=4)
-    ap.add_argument('--original-adapter', type=Path, default=ROOT/'checkpoint/xl_r16_v1/lora_adapter.pt')
-    ap.add_argument('--continued-adapter', type=Path, default=ROOT/'checkpoint/xl_r16_multidata_5060_v1/lora_adapter.pt')
+    ap.add_argument('--original-adapter', type=Path, default=ROOT/'checkpoints/xl_r16_v1/lora_adapter.pt')
+    ap.add_argument('--continued-adapter', type=Path, default=ROOT/'checkpoints/xl_r16_multidata_5060_v1/lora_adapter.pt')
     ap.add_argument('--output', type=Path, default=ROOT / 'evaluation/original_validation_comparison.json')
     args = ap.parse_args()
     import torch
     torch.set_num_threads(args.threads)
-    from chat import Engine
-    from training_model.sft_data import SFTDataset, collate, IGNORE_INDEX
-    from training_model.train_sft import batch_loss
-    path = ROOT / 'dataset/fraudlm_sft_val.json'
+    from chat_run1 import Engine
+    from core.sft_data import SFTDataset, collate, IGNORE_INDEX
+    from core.train_sft import batch_loss
+    path = ROOT / 'data/fraudlm_sft_val.json'
     rows = json.loads(path.read_text())
-    training = json.loads((ROOT / 'dataset_multisource/fraudlm_sft_train.json').read_text())
+    training = json.loads((ROOT / 'data/multisource/fraudlm_sft_train.json').read_text())
     clean, excluded = screen(rows, training)
     clean_ids = {r['id'] for r in clean}
     dataset = SFTDataset(rows, max_len=1024, name='original-val')
@@ -78,8 +78,8 @@ def main():
     for name in ('xl_r16_v1', 'xl_r16_multidata_5060_v1'):
         adapter = args.original_adapter if name == 'xl_r16_v1' else args.continued_adapter
         if name == 'xl_r16_v1' and not adapter.is_file():
-            adapter = ROOT/'checkpoint/base_adapter/xl_r16_v1/lora_adapter.pt'
-        engine = Engine('gpt2-xl', adapter, args.device, 'fp32', ROOT/'checkpoint/pretrained', 16, 32, 1)
+            adapter = ROOT/'checkpoints/base_adapter/xl_r16_v1/lora_adapter.pt'
+        engine = Engine('gpt2-xl', adapter, args.device, 'fp32', ROOT/'checkpoints/pretrained', 16, 32, 1)
         total, tokens, clean_total, clean_tokens = 0., 0, 0., 0
         order = sorted(range(len(dataset)), key=lambda i:len(dataset.items[i]['input_ids']))
         with torch.no_grad():

@@ -17,7 +17,7 @@ Outputs in <out_dir>/<run_id>/ (PLAN Section 3): lora_adapter.pt, run_config.jso
 (resume state), lora_adapter_best.pt (lowest val-subset loss) and run_summary.json at the end.
 
 Usage
-  CPU smoke test:  .venv/Scripts/python training_model/train_sft.py --size gpt2-small --max_train_rows 32 \\
+  CPU smoke test:  .venv/Scripts/python core/train_sft.py --size gpt2-small --max_train_rows 32 \\
                      --max_steps 10 --micro_batch 2 --grad_accum 1 --eval_every 5 --run_id smoke
   Resume:          same command + --resume            (or --resume <checkpoint dir>)
   Kaggle:          kaggle/make_bundle.py -> kaggle/train_bundle.py, see kaggle/RUNBOOK_G4.md
@@ -53,15 +53,15 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 # <<< REPO_ONLY
 
-from training_model.gpt_model import GPT_CONFIGS  # noqa: E402
-from utils.source_lineage import recorded_pair  # noqa: E402
-from training_model.lora import apply_lora, load_lora, lora_state_dict  # noqa: E402
-from training_model.sft_data import (  # noqa: E402
+from core.gpt_model import GPT_CONFIGS  # noqa: E402
+from core.source_lineage import recorded_pair  # noqa: E402
+from core.lora import apply_lora, load_lora, lora_state_dict  # noqa: E402
+from core.sft_data import (  # noqa: E402
     IGNORE_INDEX, SFTDataset, collate, length_bucketed_batches, load_split,
 )
-from utils.generate import generate, ids_to_text_until_eos, get_tokenizer  # noqa: E402
-from utils.load_gpt2_weights import load_pretrained_gpt2  # noqa: E402
-from utils.prompt import format_prompt  # noqa: E402
+from core.generate import generate, ids_to_text_until_eos, get_tokenizer  # noqa: E402
+from core.load_gpt2_weights import load_pretrained_gpt2  # noqa: E402
+from core.prompt import format_prompt  # noqa: E402
 
 
 def on_kaggle():
@@ -112,7 +112,7 @@ DEFAULTS = {
     "run_id": "",                  # "" = derived from size and rank, e.g. "xl_r16_v1" or "large_r16_v1"
     "data_dir": "auto",            # folder with fraudlm_sft_{train,val}.json; auto = repo or /kaggle/input
     "out_dir": "/kaggle/working/checkpoint" if on_kaggle() else "checkpoint",
-    "cache_dir": "/tmp/fraudlm_pretrained" if on_kaggle() else "checkpoint/pretrained",
+    "cache_dir": "/tmp/fraudlm_pretrained" if on_kaggle() else "checkpoints/pretrained",
     "resume": "auto" if on_kaggle() else "",  # "" = fresh run; "auto" = continue if a checkpoint exists
     # Start a NEW run from a trained LoRA adapter. Unlike --resume, this intentionally creates a
     # new optimiser and schedule so the adapter can be continued on a different dataset.
@@ -216,9 +216,9 @@ def find_data_dir(arg):
         if not (d / name).exists():
             raise SystemExit(f"[data] {d / name} not found")
         return d
-    candidates = [Path("dataset")]
+    candidates = [Path("data")]
     if _PROJECT_ROOT is not None:
-        candidates.insert(0, _PROJECT_ROOT / "dataset")
+        candidates.insert(0, _PROJECT_ROOT / "data")
     for d in candidates:
         if (d / name).exists():
             return d
@@ -312,7 +312,7 @@ def find_resume_dir(arg, run_dir, run_id):
     """Where to resume from, or None for a fresh run.
 
     '' -> fresh. A path -> that folder. 'auto' -> this run's own folder if it holds a checkpoint,
-    else (on Kaggle) the most advanced copy of checkpoint/<run_id>/ inside /kaggle/input, i.e. the
+    else (on Kaggle) the most advanced copy of checkpoints/<run_id>/ inside /kaggle/input, i.e. the
     output of an earlier notebook version that was attached as an input.
     """
     if not arg:

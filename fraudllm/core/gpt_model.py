@@ -216,7 +216,7 @@ class GPTModel(nn.Module):
         Training and evaluation call model(idx) and get the logits only.
         Generation can pass use_cache=True to also get `new_past_kv` (one (keys, values) pair per
         block) and feed it back as past_kv with only the next token: then it returns
-        (logits, new_past_kv). This is the KV cache; see utils/generate.py.
+        (logits, new_past_kv). This is the KV cache; see core/generate.py.
         """
         batch_size, seq_len = idx.shape
         past_len = 0 if past_kv is None else past_kv[0][0].shape[2]  # tokens already in the cache

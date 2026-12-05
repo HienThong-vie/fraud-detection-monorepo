@@ -20,9 +20,9 @@
   "sample_tokens": 40,
   "max_hours": 8,
   "run_id": "xl_r16_final_models_mac_v1",
-  "data_dir": "dataset_final_v2",
-  "out_dir": "checkpoint",
-  "cache_dir": "checkpoint/pretrained",
+  "data_dir": "data/final_v2",
+  "out_dir": "checkpoints",
+  "cache_dir": "checkpoints/pretrained",
   "resume": "",
-  "init_adapter": "checkpoint/xl_r16_multidata_5060_v1/lora_adapter.pt"
+  "init_adapter": "checkpoints/xl_r16_multidata_5060_v1/lora_adapter.pt"
 }

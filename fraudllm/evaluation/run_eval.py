@@ -5,10 +5,10 @@ Models (same prompt, same test rows, same metrics):
   B1  pretrained GPT-2 of --size, no adapter                       --model b1
   FT  pretrained GPT-2 of --size + LoRA adapter (--adapter path)   --model ft (default when --adapter is given)
 
-Usage (from llm_ver2/):
+Usage (from fraudllm/):
   python evaluation/run_eval.py --model b0 --split test
   python evaluation/run_eval.py --model b1 --size gpt2-small --split test --limit 50
-  python evaluation/run_eval.py --size gpt2-xl --adapter checkpoint/<run_id>/lora_adapter.pt --split test
+  python evaluation/run_eval.py --size gpt2-xl --adapter checkpoints/<run_id>/lora_adapter.pt --split test
   python evaluation/run_eval.py --rescore evaluation/results/<file>.json   (re-score stored answers, no model)
 Splits: test (dataset/fraudlm_sft_test.json), val, demo67 (dataset/fraudlm_demo_months67.json: explain_score rows
 from test months 6-7, read for evaluation only).
@@ -43,7 +43,7 @@ import time
 from pathlib import Path
 
 if __package__ in (None, ""):
-    # Run as a script: make llm_ver2/ importable (inside a Kaggle bundle the modules are already inlined).
+    # Run as a script: make fraudllm/ importable (inside a Kaggle bundle the modules are already inlined).
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import torch
@@ -51,7 +51,7 @@ import torch.nn.functional as F
 
 from evaluation.baselines import template_answer
 from evaluation.metrics import aggregate, clean_answer, score_row, _TEMPLATE_CONTINUATION
-from utils.prompt import format_prompt
+from core.prompt import format_prompt
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SPLIT_FILES = {"test": "fraudlm_sft_test.json", "val": "fraudlm_sft_val.json", "demo67": "fraudlm_demo_months67.json"}
@@ -75,7 +75,7 @@ def parse_args(argv=None):
     ap.add_argument("--lora_alpha", type=float, default=None)
     ap.add_argument("--lora_targets", default=None)
     ap.add_argument("--split", choices=list(SPLIT_FILES), default="test")
-    ap.add_argument("--data_dir", default=str(PROJECT_ROOT / "dataset"))
+    ap.add_argument("--data_dir", default=str(PROJECT_ROOT / "data"))
     ap.add_argument("--train_file", default="", help="train split for the repeat check (default data_dir/fraudlm_sft_train.json)")
     ap.add_argument("--limit", type=int, default=0, help="evaluate a seeded random subset of N rows (0 = all)")
     ap.add_argument("--tasks", default="", help="comma list to keep only some tasks")
@@ -84,7 +84,7 @@ def parse_args(argv=None):
     ap.add_argument("--run_id", default="", help="tag for file names (default: adapter folder name, or 'base')")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--base_dtype", default="auto", help="auto = fp16 on CUDA, fp32 on CPU")
-    ap.add_argument("--cache_dir", default=str(PROJECT_ROOT / "checkpoint" / "pretrained"))
+    ap.add_argument("--cache_dir", default=str(PROJECT_ROOT / "checkpoints" / "pretrained"))
     ap.add_argument("--no_loss", action="store_true", help="skip the response-loss pass")
     ap.add_argument("--loss_batch", type=int, default=4)
     ap.add_argument("--resume", action="store_true", help="continue from the .partial.jsonl file")
@@ -126,7 +126,7 @@ def resolve_model_kind(args) -> str:
 
 def load_model(args, kind: str):
     """Base GPT-2 in its final dtype first, then LoRA (PLAN 3 dtype rule: never cast after apply_lora)."""
-    from utils.load_gpt2_weights import load_pretrained_gpt2
+    from core.load_gpt2_weights import load_pretrained_gpt2
 
     device = ("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else args.device
     if args.base_dtype == "auto":
@@ -136,7 +136,7 @@ def load_model(args, kind: str):
     model = load_pretrained_gpt2(args.size, cache_dir=args.cache_dir, device=device, dtype=dtype)
     info = {"device": device, "base_dtype": str(dtype).replace("torch.", "")}
     if kind == "ft":
-        from training_model.lora import apply_lora, load_lora
+        from core.lora import apply_lora, load_lora
 
         adapter = Path(args.adapter)
         if not adapter.exists():
@@ -161,10 +161,10 @@ def load_model(args, kind: str):
 def generate_answer(model, prompt: str, device: str, max_new_tokens: int) -> tuple[str, str, bool, int]:
     """Greedy answer to one prompt -> (clean answer, raw generated text, ended_with_eos, new token count).
 
-    One call to utils.generate.generate (KV cache on). stop_fn ends the answer as soon as the model starts a
+    One call to core.generate.generate (KV cache on). stop_fn ends the answer as soon as the model starts a
     new '### ...' section (base GPT-2 does this often); greedy tokens up to that point are unchanged.
     """
-    from utils.generate import generate, ids_to_text_until_eos, text_to_ids
+    from core.generate import generate, ids_to_text_until_eos, text_to_ids
 
     idx = text_to_ids(prompt).to(device)
     n_prompt = idx.shape[1]
@@ -189,7 +189,7 @@ def generate_answer(model, prompt: str, device: str, max_new_tokens: int) -> tup
 @torch.no_grad()
 def response_losses(model, rows: list[dict], device: str, batch: int) -> list[tuple[float, int]]:
     """(sum of token losses, number of response tokens) per row; prompt tokens are masked as in training."""
-    from training_model.sft_data import IGNORE_INDEX, collate, encode_example
+    from core.sft_data import IGNORE_INDEX, collate, encode_example
 
     items = [encode_example(r, 1024) for r in rows]
     out: list[tuple[float, int]] = [(float("nan"), 0)] * len(rows)
@@ -258,7 +258,7 @@ def main(argv=None):
     torch.manual_seed(args.seed)
     kind = resolve_model_kind(args)
     if kind == "ft" and not args.adapter:
-        raise SystemExit("--model ft needs --adapter checkpoint/<run_id>/lora_adapter.pt")
+        raise SystemExit("--model ft needs --adapter checkpoints/<run_id>/lora_adapter.pt")
     label = "B0" if kind == "b0" else f"{kind.upper()}-{args.size}"
     tag = args.run_id or (Path(args.adapter).parent.name if args.adapter else "base")
     out_dir = Path(args.out)
@@ -369,7 +369,7 @@ def rescore(path: str, train_file: str = ""):
     """
     p = Path(path)
     result = json.loads(p.read_text(encoding="utf-8"))
-    tf = Path(train_file) if train_file else PROJECT_ROOT / "dataset" / SPLIT_FILES["test"].replace("test", "train")
+    tf = Path(train_file) if train_file else PROJECT_ROOT / "data" / SPLIT_FILES["test"].replace("test", "train")
     train_out = {r["output"].strip() for r in json.loads(tf.read_text(encoding="utf-8"))} if tf.exists() else None
     keep = ("id", "task", "source", "heldout", "output_in_train", "instruction", "input", "reference", "answer", "raw",
             "ended_with_eos", "n_new_tokens", "loss_sum", "loss_tokens")

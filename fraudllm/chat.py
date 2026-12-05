@@ -1,7 +1,7 @@
 """Prediction-grounded FraudLM chat for the eight ML projects.
 
 Run:
-  python chat_multisource.py --adapter checkpoint/xl_r16_multidata_5060_v1/lora_adapter.pt
+  python chat.py --adapter checkpoints/xl_r16_multidata_5060_v1/lora_adapter.pt
   Add --debug to inspect unfiltered model output and the guard's exact matches.
 
 Commands:
@@ -21,9 +21,10 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from chat import Engine, _adapter_size  # noqa: E402
-from utils.guard import FOOTER, check_answer, check_question  # noqa: E402
-from utils.multisource_prompt import (  # noqa: E402
+from chat_run1 import Engine, _adapter_size  # noqa: E402
+from core.guard import FOOTER, check_answer, check_question  # noqa: E402
+from core.device_profile import load_profile  # noqa: E402
+from core.multisource_prompt import (  # noqa: E402
     format_prediction_context, guard_prediction_answer, load_prediction_store,
     prediction_guard_reasons,
     calculated_threshold_answer,
@@ -169,17 +170,17 @@ class MultiSourceSession:
 
 
 def parser():
-    """Build the command-line parser; device and dtype defaults come from configs/device.json if present."""
+    """Build the command-line parser; device and dtype defaults come from the active device profile
+    (configs/device_profiles/device.json at the repository root) if present."""
     ap = argparse.ArgumentParser(description=__doc__)
-    profile_file = ROOT/'configs/device.json'
-    profile = json.loads(profile_file.read_text()) if profile_file.exists() else {}
+    profile = load_profile()
     ap.add_argument("--adapter", required=True)
-    ap.add_argument('--registry', default=str(ROOT / 'configs/prediction_sources.json'))
-    ap.add_argument("--store", default=str(ROOT / "dataset_final_v2" / "prediction_store.jsonl"))
+    ap.add_argument('--registry', default=str(ROOT.parent / 'configs' / 'fraudllm' / 'prediction_sources.json'))
+    ap.add_argument("--store", default=str(ROOT / "data/final_v2" / "prediction_store.jsonl"))
     ap.add_argument("--size", default=None, choices=["gpt2-small", "gpt2-medium", "gpt2-large", "gpt2-xl"])
     ap.add_argument("--device", default=profile.get('device', 'cuda'), choices=["auto", "cuda", "cpu"])
     ap.add_argument("--dtype", default=profile.get('dtype', 'fp16'), choices=["auto", "fp16", "fp32", "bf16"])
-    ap.add_argument("--cache-dir", default=str(ROOT / "checkpoint" / "pretrained"))
+    ap.add_argument("--cache-dir", default=str(ROOT / "checkpoints" / "pretrained"))
     ap.add_argument("--max-new-tokens", type=int, default=profile.get('max_new_tokens', 200))
     ap.add_argument("--once", action="append")
     ap.add_argument("--debug", action="store_true",

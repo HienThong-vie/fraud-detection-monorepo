@@ -8,7 +8,7 @@ Thông pastes one file into a Kaggle notebook cell.
 When the bundle runs it writes the modules back out as a tiny package in a temp folder and imports
 them, so the code that runs on Kaggle is byte-for-byte the code in this repo.
 
-Usage (from llm_ver2/):
+Usage (from fraudllm/):
     .venv/Scripts/python kaggle/make_bundle.py              # all: feasibility_bundle.py, train_bundle.py, eval_bundle.py
     .venv/Scripts/python kaggle/make_bundle.py --only train # just kaggle/train_bundle.py
 Re-run it after any change to the bundled modules (the bundle is a generated file; never edit it).
@@ -26,17 +26,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Modules copied into each bundle, in repo-relative paths.
 MODULES = [  # G2 feasibility bundle
-    "training_model/__init__.py",
-    "training_model/gpt_model.py",
-    "training_model/lora.py",
-    "utils/__init__.py",
-    "utils/load_gpt2_weights.py",
+    "core/__init__.py",
+    "core/gpt_model.py",
+    "core/lora.py",
+    "core/load_gpt2_weights.py",
 ]
 TRAIN_MODULES = MODULES + [  # G4 training bundle: + the prompt template, generation and the data loader
-    "utils/source_lineage.py",
-    "utils/prompt.py",
-    "utils/generate.py",
-    "training_model/sft_data.py",
+    "core/source_lineage.py",
+    "core/prompt.py",
+    "core/generate.py",
+    "core/sft_data.py",
 ]
 
 EVAL_MODULES = TRAIN_MODULES + [  # G5 evaluation bundle: + the evaluator's harness
@@ -51,7 +50,7 @@ EVAL_MODULES = TRAIN_MODULES + [  # G5 evaluation bundle: + the evaluator's harn
 # name -> (job script, output file, modules)
 BUNDLES = {
     "feasibility": ("kaggle/feasibility.py", "kaggle/feasibility_bundle.py", MODULES),
-    "train": ("training_model/train_sft.py", "kaggle/train_bundle.py", TRAIN_MODULES),
+    "train": ("core/train_sft.py", "kaggle/train_bundle.py", TRAIN_MODULES),
     "eval": ("kaggle/eval_job.py", "kaggle/eval_bundle.py", EVAL_MODULES),
 }
 
@@ -70,9 +69,9 @@ DATA_SHA_MARKER = 'EXPECTED_DATA_SHA256 = ""  # BUNDLE_FILLS_DATA_SHA'
 
 
 def repo_data_sha256():
-    """sha256[:16] of train + "-" + of val in dataset/: the same fingerprint train_sft.py computes."""
+    """sha256[:16] of train + "-" + of val in data/: the same fingerprint train_sft.py computes."""
     def sha(name):
-        return hashlib.sha256((ROOT / "dataset" / name).read_bytes()).hexdigest()[:16]
+        return hashlib.sha256((ROOT / "data" / name).read_bytes()).hexdigest()[:16]
     return sha("fraudlm_sft_train.json") + "-" + sha("fraudlm_sft_val.json")
 
 
@@ -133,7 +132,7 @@ for _pkg in ("tiktoken", "safetensors", "huggingface_hub"):
 # -------------------------------------------------------------------------------------
 # Part B. Our modules, copied verbatim from the repo (sha256 shown for each file).
 # They are written to <temp>/fraudlm_src/ and that folder goes first on sys.path, so
-# `from training_model.gpt_model import ...` works exactly as in the repo.
+# `from core.gpt_model import ...` works exactly as in the repo.
 # -------------------------------------------------------------------------------------
 import os as _os
 import tempfile as _tempfile
@@ -156,7 +155,7 @@ for _rel, _text in _BUNDLED_FILES.items():
 if _SRC_DIR not in _sys.path:
     _sys.path.insert(0, _SRC_DIR)
 # Forget any earlier copy imported in this notebook session, so a re-run uses this bundle.
-for _name in [m for m in list(_sys.modules) if m.split(".")[0] in ("training_model", "utils", "evaluation")]:
+for _name in [m for m in list(_sys.modules) if m.split(".")[0] in ("core", "evaluation")]:
     del _sys.modules[_name]
 print(f"[setup] wrote {len(_BUNDLED_FILES)} module files to {_SRC_DIR}")
 
