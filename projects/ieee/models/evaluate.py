@@ -10,9 +10,9 @@ import pandas as pd
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from utils.paths import CHECKPOINT, EVALUATION_RESULTS
+ROOT = Path(__file__).resolve().parents[1]  # projects/ieee
+CHECKPOINT = ROOT / "models" / "checkpoints"
+EVALUATION_RESULTS = ROOT / "results" / "legacy"  # charts of the original standalone pipeline
 
 
 def comparison_chart() -> None:

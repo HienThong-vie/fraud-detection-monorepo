@@ -9,7 +9,7 @@ def main() -> None:
     config = load_config()
     frame = load_raw(config["dataset_path"])
     splits = prepare_splits(frame, config)
-    destination = PROJECT_ROOT / "preprocessed_df" / "paysim_model_data.csv.gz"
+    destination = PROJECT_ROOT / "data" / "prepared" / "paysim_model_data.csv.gz"
     save_processed(splits, destination)
     profile_main([])
     print(f"Saved {destination}")

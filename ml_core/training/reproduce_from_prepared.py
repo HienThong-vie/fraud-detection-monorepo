@@ -9,13 +9,13 @@ Prepared-data workflow for the frozen BAF model (feature_policy_v4, CatBoost):
 * ``refit``: train a fresh CatBoost with the champion's frozen settings on the ``train`` rows only, set its
   threshold on ``calibration`` and report ``selection`` and ``test`` metrics (same steps as the original run).
 * ``predict --record FILE``: score one application (JSON object or list) and return score, threshold and
-  review label at the chosen budget. Example: ``examples/baf_raw_record.json``.
+  review label at the chosen budget. Example: ``projects/baf/examples/baf_raw_record.json``.
 
-Usage (from ``experiment_suite/``)::
+Usage (from the repository root)::
 
-    python training_model/reproduce_from_prepared.py score
-    python training_model/reproduce_from_prepared.py refit
-    python training_model/reproduce_from_prepared.py predict --record examples/baf_raw_record.json
+    python ml_core/training/reproduce_from_prepared.py score
+    python ml_core/training/reproduce_from_prepared.py refit
+    python ml_core/training/reproduce_from_prepared.py predict --record projects/baf/examples/baf_raw_record.json
 
 A score supports analyst review only; it never approves, rejects or blocks an application.
 """
@@ -31,17 +31,18 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.metrics import average_precision_score, roc_auc_score
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'pipelines' / 'baf' / 'src'))
-sys.path.insert(0, str(ROOT / 'training_model'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
+sys.path.insert(0, str(paths.models('baf')))
+sys.path.insert(0, str(paths.TRAINING))
 
 from priority_search import predict_scores  # noqa: E402  (scores rounded exactly as in the original run)
 from threshold_policy import calibrate  # noqa: E402     (same threshold rule as the original run)
 from upgrade_support import baf_features  # noqa: E402    (builds the 60 candidate features)
 
-CHAMPION = ROOT / 'evaluation' / 'baf' / 'feature_policy_v4' / 'champion.joblib'
-DATA = ROOT / 'final_model_data' / 'Base_v4_final_model_data.csv'
-DICTIONARY = ROOT / 'final_model_data' / 'Base_v4_final_model_data_dictionary.csv'
+CHAMPION = paths.results('baf') / 'feature_policy_v4' / 'champion.joblib'
+DATA = paths.final_data('baf') / 'Base_v4_final_model_data.csv'
+DICTIONARY = paths.final_data('baf') / 'Base_v4_final_model_data_dictionary.csv'
 BUDGETS = ('0.05', '0.01')          # headline budget first
 
 
@@ -151,7 +152,7 @@ def main():
     parser.add_argument('--data', type=Path, default=DATA)
     parser.add_argument('--record', type=Path, help='JSON record(s) for predict mode')
     parser.add_argument('--model', type=Path, default=CHAMPION, help='Trusted saved bundle to score')
-    parser.add_argument('--output', type=Path, default=ROOT/'checkpoint/baf/prepared_refit',
+    parser.add_argument('--output', type=Path, default=paths.checkpoints('baf')/'prepared_refit',
                         help='New directory for refit bundle and metrics; never overwrites a frozen experiment')
     parser.add_argument('--result', type=Path, help='Write aggregate metrics to a new JSON file')
     parser.add_argument('--budget', default='0.05', choices=['0.005', '0.01', '0.02', '0.03', '0.05'])

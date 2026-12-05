@@ -12,7 +12,8 @@ from sklearn.base import clone
 from sklearn.metrics import average_precision_score, roc_auc_score, precision_recall_curve, confusion_matrix
 from sklearn.model_selection import train_test_split
 
-ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
 REPOS = ['ai4cyber-fraud', 'ieee-fraud-ml', 'paysim-fraud-ml', 'fraud-handbook-ml', 'sparkov-fraud-ml', 'banksim-fraud-ml', 'ulb-creditcard-fraud-ml', 'elliptic-bitcoin-aml-ml']
 
 def metrics(y, s, threshold):
@@ -34,31 +35,31 @@ def threshold_for(y, s):
     return float(t[best])
 
 def run(repo):
-    registry = json.loads((ROOT/'configs/datasets.json').read_text())
+    registry = json.loads(paths.REGISTRY.read_text())
     dataset = next(key for key, value in registry.items() if value['repository'] == repo)
-    directory = ROOT/'pipelines'/dataset
+    directory = paths.project(dataset)
     os.chdir(directory)
-    sys.path.insert(0, str(directory/'src'))
+    sys.path.insert(0, str(paths.models(dataset)))
     package = {'ai4cyber-fraud':'ai4cyber', 'ieee-fraud-ml':'ieee_fraud', 'paysim-fraud-ml':'paysim_fraud', 'fraud-handbook-ml':'handbook_fraud'}.get(repo, 'fraudbench')
     training = importlib.import_module(package+'.training')
     data = importlib.import_module(package+'.data')
-    cfg = json.loads((directory/'configs/training.json').read_text())
+    cfg = json.loads((paths.training_config(dataset)).read_text())
     filename = {'ai4cyber-fraud':'base_model_data.csv.gz','ieee-fraud-ml':'ieee_model_data.csv.gz','paysim-fraud-ml':'paysim_model_data.csv.gz','fraud-handbook-ml':'handbook_model_data.csv.gz'}.get(repo,'model_data.csv.gz')
-    frame = pd.read_csv(directory/'preprocessed_df'/filename)
+    frame = pd.read_csv(paths.prepared_data(dataset)/filename)
     target = {'ai4cyber-fraud':'fraud_bool','ieee-fraud-ml':'isFraud','paysim-fraud-ml':'isFraud','fraud-handbook-ml':'TX_FRAUD'}.get(repo,'target')
     train = frame[frame._split == 'train']; val = frame[frame._split == 'validation']; test = frame[frame._split == 'test']
     weight = float((train[target] == 0).sum()/max((train[target] == 1).sum(), 1))
     cats = []
     if package == 'ai4cyber':
-        config = training.TrainingConfig.from_json(directory/'configs/training.json')
-        temporal = data.make_temporal_data(data.replace_missing_sentinels(data.load_baf_csv(directory/'data/raw/Base.csv', config)), config)
+        config = training.TrainingConfig.from_json(paths.training_config(dataset))
+        temporal = data.make_temporal_data(data.replace_missing_sentinels(data.load_baf_csv(paths.raw_data(dataset)/'Base.csv', config)), config)
         columns = temporal.feature_columns; cats = temporal.categorical_columns
         candidates = {n: training.Pipeline([('preprocessor', data.build_preprocessor(temporal)), ('model', m)]) for n,m in training.build_models(config).items() if n != 'sgd_logistic'}
         candidates['catboost'] = training.build_catboost_pipeline(config, temporal)
     else:
         columns = data.MODEL_COLUMNS if hasattr(data,'MODEL_COLUMNS') else training.MODEL_FEATURES
         if package == 'ieee_fraud':
-            config = training.TrainingConfig.from_json(directory/'configs/training.json')
+            config = training.TrainingConfig.from_json(paths.training_config(dataset))
         else:
             config = cfg
         if package == 'fraudbench' and 'catboost_iterations' in cfg:
@@ -78,7 +79,7 @@ def run(repo):
     # split avoids pretending their row order is chronological. Test remains temporal.
     calibration, selection = train_test_split(val, test_size=.5, random_state=731, stratify=val[target])
     rows, fitted = [], {}
-    out = directory/'outputs/balanced_experiment'; out.mkdir(exist_ok=True)
+    out = paths.results(dataset)/'balanced_experiment'; out.mkdir(parents=True, exist_ok=True)
     for name, model in candidates.items():
         kwargs = {step+'__cat_features':cats} if name.startswith('catboost') else {}
         model.fit(train[columns], train[target], **kwargs)

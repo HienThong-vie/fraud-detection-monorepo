@@ -15,7 +15,7 @@ REQUIRED = [
 def main() -> None:
     parser = argparse.ArgumentParser(description="Link IEEE-CIS CSV files without duplicating 1.3 GB")
     parser.add_argument("source", type=Path)
-    parser.add_argument("--destination", type=Path, default=Path("data/raw"))
+    parser.add_argument("--destination", type=Path, default=Path(__file__).resolve().parents[2] / "projects" / "ieee" / "data" / "raw")
     args = parser.parse_args()
     missing = [name for name in REQUIRED if not (args.source / name).is_file()]
     if missing:

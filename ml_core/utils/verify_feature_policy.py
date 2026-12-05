@@ -8,32 +8,33 @@ import joblib
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
 
 
 def verify(dataset):
     """Reload the v4 data and models and re-check fingerprints, frozen rows, test-free selection, saved
     predictions, thresholds and all policy metrics; write verification.json only if all pass."""
-    sys.path.insert(0, str(ROOT / 'pipelines' / dataset / 'src'))
-    sys.path.insert(0, str(ROOT / 'training_model'))
+    sys.path.insert(0, str(paths.models(dataset)))
+    sys.path.insert(0, str(paths.TRAINING))
     from upgrade_data import fingerprint
     from feature_policy_search import passes
     from priority_search import predict_scores
     from threshold_policy import calibrate
     from supervised_search import measure
-    prepared = ROOT / 'preprocessed_df' / dataset / 'feature_policy_v4'
+    prepared = paths.prepared_data(dataset) / 'feature_policy_v4'
     frame = pd.read_pickle(prepared / 'data.pkl')
     natural = pd.read_pickle(prepared / 'natural_train.pkl')
     metadata = json.loads((prepared / 'metadata.json').read_text())
     assert fingerprint(frame) == metadata['data_sha256']
     assert fingerprint(natural) == metadata['natural_train_sha256']
-    previous = pd.read_pickle(ROOT / 'preprocessed_df' / dataset / 'priority_v2/data.pkl')
+    previous = pd.read_pickle(paths.prepared_data(dataset) / 'priority_v2/data.pkl')
     for name in ('calibration', 'selection', 'test'):
         pd.testing.assert_frame_equal(frame[frame._split == name][previous.columns].reset_index(drop=True),
                                       previous[previous._split == name].reset_index(drop=True), check_dtype=False)
     if dataset == 'paysim':
         assert int(frame[frame._split == 'train'].target.sum()) == metadata['sampling']['available_training_fraud']
-    folder = ROOT / 'evaluation' / dataset / 'feature_policy_v4'
+    folder = paths.results(dataset) / 'feature_policy_v4'
     report = json.loads((folder / 'report.json').read_text())
     assert not report['smoke']
     frozen = json.loads((folder / 'selection.json').read_text())

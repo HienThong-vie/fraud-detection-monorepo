@@ -1,7 +1,7 @@
 # Data leakage checklist
 
 This checklist records the controls implemented by the training pipeline. The machine-readable copy is
-generated at `outputs/leakage_checklist.json` during training.
+generated at `outputs/leakage_checklist.json` during training; the saved copy is `results/leakage_checklist.json`.
 
 | Check | Status | Evidence |
 | --- | :---: | --- |

@@ -9,8 +9,9 @@ import joblib
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'training_model'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
+sys.path.insert(0, str(paths.TRAINING))
 VERSIONS = dict(baf='feature_policy_v4', ieee='feature_policy_v4', paysim='feature_policy_v4',
                 elliptic='feature_policy_v4', sparkov='fit_balance_v3', ulb='fit_balance_v3',
                 handbook='priority_search_v2', banksim='priority_search_v2')
@@ -29,7 +30,7 @@ def freeze():
                     headline_budget=.05, secondary_budget=.01, policy='point', review_capacity=None,
                     test_interpretation='Previously inspected test periods; exploratory, not fresh holdouts.', datasets={})
     for dataset, version in VERSIONS.items():
-        directory = ROOT / 'evaluation' / dataset / version
+        directory = paths.results(dataset) / version
         report = json.loads((directory / 'report.json').read_text())
         champion = next(r for r in report['models'] if r['model'] == report['winner'])
         model = directory / 'champion.joblib'
@@ -39,12 +40,12 @@ def freeze():
             metrics = champion['test_policies'][f'point|{key}|none'] if version == 'feature_policy_v4' else champion['test_operating_points'][key]
             points[key] = dict(threshold=champion['thresholds'][key], test_metrics=metrics)
         registry['datasets'][dataset] = dict(model=report['winner'], experiment=version, variant=champion['variant'],
-            checkpoint=str(model.relative_to(ROOT)), checkpoint_sha256=sha(model), operating_points=points,
+            checkpoint=paths.relative_to_repo(model), checkpoint_sha256=sha(model), operating_points=points,
             validation_ap=champion['validation']['pr_auc'],
             selection_score=champion.get('fit_balance_score', champion.get('selection_utility')),
             score_name='fit_balance_score' if 'fit_balance_score' in champion else 'selection_utility',
             offline_only=dataset == 'elliptic')
-    path = ROOT / 'configs/final_models.json'
+    path = paths.FINAL_MODELS
     if path.exists():
         assert json.loads(path.read_text()) == registry, 'Frozen registry changed; create a new version explicitly'
     else:
@@ -53,20 +54,20 @@ def freeze():
 
 
 def baf_evidence():
-    sys.path.insert(0, str(ROOT / 'pipelines/baf/src'))
+    sys.path.insert(0, str(paths.models('baf')))
     from ai4cyber.config import TrainingConfig
     from ai4cyber.data import load_baf_csv, make_temporal_data
-    cfg = TrainingConfig(**json.loads((ROOT / 'pipelines/baf/configs/training.json').read_text()))
+    cfg = TrainingConfig(**json.loads(paths.training_config('baf').read_text()))
     cfg = replace(cfg, train_months=[0, 1, 2, 3], validation_months=[4, 5], max_train_rows=500000, max_validation_rows=None)
-    raw = load_baf_csv(ROOT / 'dataset/baf/Base.csv', cfg)
+    raw = load_baf_csv(paths.raw_data('baf') / 'Base.csv', cfg)
     test = make_temporal_data(raw, cfg).test.sort_values('month', kind='stable').reset_index(drop=True)
-    frame = pd.read_pickle(ROOT / 'preprocessed_df/baf/feature_policy_v4/data.pkl')
+    frame = pd.read_pickle(paths.prepared_data('baf') / 'feature_policy_v4/data.pkl')
     test_frame = frame[frame._split == 'test'].reset_index(drop=True)
     assert np.array_equal(test.fraud_bool, test_frame.target)
     np.testing.assert_allclose(test.name_email_similarity, test_frame.name_email_similarity)
-    output = ROOT / 'evaluation/baf/final_evidence'
+    output = paths.results('baf') / 'final_evidence'
     output.mkdir(parents=True, exist_ok=True)
-    scores = pd.read_csv(ROOT / 'evaluation/baf/feature_policy_v4/test_predictions.csv')
+    scores = pd.read_csv(paths.results('baf') / 'feature_policy_v4/test_predictions.csv')
     assert np.array_equal(scores.target, test.fraud_bool)
     registry = freeze()
     rows = []
@@ -84,10 +85,10 @@ def baf_evidence():
         grouping='customer_age >=50 versus <50; source age bands', alignment_verified=True,
         checkpoint_sha256=registry['datasets']['baf']['checkpoint_sha256'],
         interpretation='Observed group disparity; excluded age is not proof of fairness. No causal claim.'), indent=2))
-    export = ROOT / 'exports/baf_final_v4'
+    export = paths.final_data('baf') / 'baf_final_v4'
     export.mkdir(parents=True, exist_ok=True)
-    metadata = json.loads((ROOT / 'preprocessed_df/baf/feature_policy_v4/metadata.json').read_text())
-    bundle = joblib.load(ROOT / registry['datasets']['baf']['checkpoint'])
+    metadata = json.loads((paths.prepared_data('baf') / 'feature_policy_v4/metadata.json').read_text())
+    bundle = joblib.load(paths.from_repo(registry['datasets']['baf']['checkpoint']))
     retained = bundle['model'].steps[0][1].named_steps['screen'].columns_
     columns = metadata['feature_columns']
     data = frame[columns].copy()
@@ -104,7 +105,7 @@ def baf_evidence():
             rewrite = True
     if rewrite:
         data.to_csv(destination, index=False, float_format='%.17g', chunksize=10000)
-    dictionary = pd.read_csv(ROOT.parent / 'ai4cyber-fraud/dataset/Base_final_model_data_dictionary.csv')
+    dictionary = pd.read_csv(paths.final_data('baf') / 'legacy_7919ca0/Base_final_model_data_dictionary.csv')
     meanings = dict(zip(dictionary.column, dictionary.meaning))
     definitions = dict(fraud_bool='Observed fraud label; never a model input.', month='Original event month; split/audit only.',
         _split='Temporal role: train, calibration, selection or test.', missing_numeric_count='Count of missing original numeric inputs.',

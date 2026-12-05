@@ -1,0 +1,40 @@
+# Root ignore rules for the ML projects; FraudLM keeps its own rules in fraudllm/.gitignore.
+# Based on the original experiment_suite/.gitignore, with paths changed to the monorepo layout.
+
+# environments, caches and editor files
+.venv/
+.conda-env/
+.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.DS_Store
+.idea/
+*.lock
+
+# raw data: only the README / .gitkeep that say where the files come from are kept
+projects/*/data/raw/*
+!projects/*/data/raw/README.md
+!projects/*/data/raw/.gitkeep
+# prepared tables are rebuilt by the pipeline; the small manifest is kept
+projects/*/data/prepared/*
+!projects/*/data/prepared/manifest.json
+# final-model CSV exports are large and not redistributed; dictionaries and manifests are kept
+projects/*/data/final/**/*.csv
+!projects/*/data/final/**/dictionary.csv
+!projects/*/data/final/**/*_dictionary.csv
+projects/baf/data/demo/
+
+# row-level predictions and search scratch files
+**/test_predictions.csv
+# ...except those the original standalone repos committed
+!projects/*/results/legacy/**/test_predictions.csv
+**/calibration_predictions.csv
+**/candidates/
+
+# outputs of re-running an original standalone pipeline from projects/<dataset>/
+projects/*/outputs/
+projects/*/artifacts/
+projects/*/checkpoint/
+projects/*/.matplotlib/

@@ -105,15 +105,15 @@ def export(source: Path, output: Path, dictionary: Path, manifest: Path, artifac
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=Path("data/processed/base_model_data.csv.gz"))
-    parser.add_argument("--output", type=Path, default=Path("dataset/Base_final_model_data.csv"))
+    parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[2] / "projects" / "baf" / "data" / "prepared" / "base_model_data.csv.gz")
+    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[2] / "projects" / "baf" / "data" / "final" / "legacy_7919ca0" / "Base_final_model_data.csv")
     parser.add_argument(
-        "--dictionary", type=Path, default=Path("dataset/Base_final_model_data_dictionary.csv")
+        "--dictionary", type=Path, default=Path(__file__).resolve().parents[2] / "projects" / "baf" / "data" / "final" / "legacy_7919ca0" / "Base_final_model_data_dictionary.csv"
     )
     parser.add_argument(
-        "--manifest", type=Path, default=Path("dataset/Base_final_model_data_manifest.json")
+        "--manifest", type=Path, default=Path(__file__).resolve().parents[2] / "projects" / "baf" / "data" / "final" / "legacy_7919ca0" / "Base_final_model_data_manifest.json"
     )
-    parser.add_argument("--artifact", type=Path, default=Path("artifacts/base/champion.joblib"))
+    parser.add_argument("--artifact", type=Path, default=Path(__file__).resolve().parents[2] / "projects" / "baf" / "artifacts" / "base" / "champion.joblib")
     args = parser.parse_args()
     export(args.source, args.output, args.dictionary, args.manifest, args.artifact)
 

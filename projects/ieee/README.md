@@ -11,31 +11,39 @@ A Python project for fraud-data analysis, supervised classification and explorat
 
 ## Quick start
 
+Run from the repository root; setup is described in the [main README](../../README.md).
+
 ```bash
-git clone --branch ieee --single-branch https://github.com/KennyDao1324/fraud-detection-datasets.git
-cd fraud-detection-datasets/experiment_suite
 conda env create -f environment.yml
 conda activate fraudsuite
-python app.py
+python projects/ieee/app.py
 ```
 
-Open http://127.0.0.1:8050/. Saved models work without downloading the raw data. Use the example engineered record shown in the dashboard; raw transaction rows may require preprocessing.
+Open http://127.0.0.1:8050/. This serves the ieee project only; `python run_dashboards.py` serves all eight datasets. Saved models work without downloading the raw data. Use the example engineered record shown in the dashboard; raw transaction rows may require preprocessing.
 
-In PyCharm, open the project folder and select the `fraudsuite` conda environment as interpreter. Training uses Mac/Linux file locks; inference does not require them.
+In PyCharm, open the repository folder and select the `fraudsuite` conda environment as interpreter. Training uses Mac/Linux file locks; inference does not require them.
 
 ## Project structure
 
-| Path | Contents |
+| Path (inside `projects/ieee/`) | Contents |
 |---|---|
-| `experiment_suite/training_model/` | Current preprocessing, classification and clustering code |
-| `experiment_suite/pipelines/ieee/` | Dataset-specific implementation and configuration |
-| `experiment_suite/evaluation/ieee/` | Saved pipelines, metrics, charts and model cards |
-| `experiment_suite/dataset/ieee/` | Local raw input files; excluded from Git |
-| `experiment_suite/app.py` | Local API and dashboard server |
-| `training_model/train.py` | Classification launcher |
-| `training_model/cluster.py` | Clustering launcher |
-| `src/`, `scripts/`, `docs/` | Original dataset implementation, utilities and provenance |
-| `artifacts/`, `checkpoint/`, `outputs/` | Earlier baseline models and evaluation evidence |
+| `app.py` | Dashboard and API for this dataset only (`python projects/ieee/app.py`) |
+| `models/ieee_fraud/` | Dataset-specific package: data loading, feature engineering and the original standalone pipeline |
+| `models/train.py`, `models/cluster.py` | Launchers for the shared classification and clustering code in `ml_core/training/` |
+| `models/preprocess.py`, `models/evaluate.py` | Original standalone preprocessing and metric commands |
+| `models/checkpoints/` | Frozen production checkpoint (`production_model.joblib`) and its model card |
+| `configs/` | Training configuration |
+| `data/raw/` | Original downloaded files; excluded from Git |
+| `data/prepared/` | Prepared tables written by the pipeline; excluded from Git |
+| `data/final/` | Final-model data dictionary and checksum manifest; the exported CSV is excluded from Git |
+| `results/` | Experiment outputs: saved pipelines, metrics, charts and model cards |
+| `results/legacy/` | Outputs of the original standalone repository (earlier baselines) |
+| `examples/` | Example records for the dashboard and API |
+| `docs/` | Selected model, model cards, conda workflow and provenance |
+| `scripts/ieee/` (repository root) | Download and utility scripts: link_data.py |
+| `tests/projects/ieee/` (repository root) | Tests of this dataset's own package |
+
+Shared code sits at the repository root: `ml_core/training/` (preprocessing, classification, clustering), `ml_core/app.py` and `ml_core/dashboard/` (API and dashboard), `ml_core/predict.py` (command-line scoring).
 
 Small `__init__.py`, `.gitkeep` and launcher files support packaging or folder layout; the main implementation lives in the source and training modules.
 
@@ -50,11 +58,11 @@ Experiment: `feature_policy_v4`. Selected model: **xgboost**. The table uses the
 | extra_trees | 0.3852 | 49.5% | 5.737% | 23.7% | 0.3208 | 0.8417 |
 | xgboost | 0.5235 | 65.4% | 5.828% | 28.8% | 0.4002 | 0.9028 |
 
-[Model comparison](experiment_suite/evaluation/ieee/feature_policy_v4/model_comparison.png) · [PR curves](experiment_suite/evaluation/ieee/feature_policy_v4/precision_recall_curves.png) · [Metrics CSV](experiment_suite/evaluation/ieee/feature_policy_v4/model_comparison.csv) · [Full results and protocol](experiment_suite/evaluation/ieee/feature_policy_v4/report.json)
+[Model comparison](results/feature_policy_v4/model_comparison.png) · [PR curves](results/feature_policy_v4/precision_recall_curves.png) · [Metrics CSV](results/feature_policy_v4/model_comparison.csv) · [Full results and protocol](results/feature_policy_v4/report.json)
 
 Model settings and thresholds were selected using chronological validation. Test periods have already been inspected, so comparisons are exploratory rather than a fresh holdout. A score supports review and does not establish fraud or authorize an account decision.
 
-[Model card](experiment_suite/evaluation/ieee/feature_policy_v4/MODEL_CARD.md) · [Threshold-policy comparison](experiment_suite/evaluation/ieee/feature_policy_v4/threshold_policies.csv)
+[Model card](results/feature_policy_v4/MODEL_CARD.md) · [Threshold-policy comparison](results/feature_policy_v4/threshold_policies.csv)
 
 The dashboard supports five calibration FPR budgets, optional review-capacity limits and an approximate one-sided 95% calibration FPR bound. These are calibration diagnostics, not guarantees of future FPR or alert volume.
 
@@ -66,16 +74,16 @@ Passed the stated size/repeatability floors; this does not establish real-world 
 
 Preprocessing and k selection use training inputs only. Fraud labels and label-derived features are excluded from the inputs and used only afterward to interpret cluster fraud rates. Clusters are not fraud predictions; silhouette is not classification accuracy.
 
-[Interpretation](experiment_suite/evaluation/ieee/clustering_v1/README.md) · [Silhouette and stability](experiment_suite/evaluation/ieee/clustering_v1/silhouette_stability.png) · [Cluster sizes](experiment_suite/evaluation/ieee/clustering_v1/cluster_sizes.png) · [Feature profiles](experiment_suite/evaluation/ieee/clustering_v1/feature_profiles.png) · [Fraud-rate interpretation](experiment_suite/evaluation/ieee/clustering_v1/fraud_rates.png)
+[Interpretation](results/clustering_v1/README.md) · [Silhouette and stability](results/clustering_v1/silhouette_stability.png) · [Cluster sizes](results/clustering_v1/cluster_sizes.png) · [Feature profiles](results/clustering_v1/feature_profiles.png) · [Fraud-rate interpretation](results/clustering_v1/fraud_rates.png)
 
 ## Training
 
-Place the original downloaded files in `experiment_suite/dataset/ieee/`. Keep the raw files local and follow their source licences. From `experiment_suite/`, prepare the data:
+Place the original downloaded files in `projects/ieee/data/raw/`. Keep the raw files local and follow their source licences. From the repository root, prepare the data:
 
 ```bash
-python -c "import sys; sys.path.insert(0, 'training_model'); from priority_data import prepare; prepare('ieee')"
-python training_model/feature_policy_search.py --dataset ieee
-python training_model/clustering.py --dataset ieee
+python -c "import sys; sys.path.insert(0, 'ml_core/training'); from priority_data import prepare; prepare('ieee')"
+python ml_core/training/feature_policy_search.py --dataset ieee
+python ml_core/training/clustering.py --dataset ieee
 ```
 
 Completed experiment folders are preserved and may report already complete or reuse cached fits. Use a separate working copy and a new versioned output directory for a new search; do not overwrite the published evidence. Run classification and clustering separately.
@@ -90,8 +98,8 @@ the data independently of this project's code licence, so the raw CSV files are 
 
 Raw datasets and row-level prediction exports are not redistributed here. Code and dataset licences are separate; check the original source terms before reuse.
 
-[Selected-model identity and operating points](FINAL_MODEL.md) · [Conda workflow](experiment_suite/CONDA_GUIDE.md)
+[Selected-model identity and operating points](docs/FINAL_MODEL.md) · [Conda workflow](docs/CONDA_GUIDE.md)
 
 ## Prepared data and reproducibility
 
-[CSV export, scoring, refitting and prediction commands](experiment_suite/CONDA_GUIDE.md). Each export has a data dictionary and checksum manifest. Refit outputs are separate from the selected checkpoint.
+[CSV export, scoring, refitting and prediction commands](docs/CONDA_GUIDE.md). Each export has a data dictionary and checksum manifest. Refit outputs are separate from the selected checkpoint.

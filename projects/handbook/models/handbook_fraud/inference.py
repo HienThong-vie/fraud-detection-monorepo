@@ -10,7 +10,7 @@ import pandas as pd
 from .config import PROJECT_ROOT
 from .data import MODEL_COLUMNS
 
-DEFAULT_MODEL = PROJECT_ROOT / "checkpoint" / "production_model.joblib"
+DEFAULT_MODEL = PROJECT_ROOT / "models" / "checkpoints" / "production_model.joblib"
 
 
 def load_bundle(path: str | Path = DEFAULT_MODEL) -> dict:

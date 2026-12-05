@@ -14,7 +14,7 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.metrics import log_loss
 
-from priority_data import ROOT, prepare, project_directory, evaluation_directory
+from priority_data import paths, prepare, evaluation_directory
 from priority_search import (BUDGETS, assess_trial, budget_plot, predict_scores,
                              selection_blocks)
 from supervised_search import measure, plots
@@ -169,7 +169,7 @@ def run(dataset, smoke=False):
 
 
 def _run(dataset, smoke, out):
-    sys.path.insert(0, str(project_directory(dataset) / 'src'))
+    sys.path.insert(0, str(paths.models(dataset)))
     frame, preparation = prepare(dataset, smoke)
     columns = preparation['feature_columns']
     train, calibration, selection, test = [frame[frame._split == name] for name in

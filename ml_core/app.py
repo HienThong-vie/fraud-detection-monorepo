@@ -1,11 +1,14 @@
 """One local API and dashboard for eight independent fraud pipelines."""
 import json
+import sys
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from typing import Literal
-from utils.runtime import ROOT, datasets, predict, execute
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
+from utils.runtime import datasets, predict, execute  # noqa: E402
 from utils.experiments import fitting_ready, features_ready, test_shift_warning
 
 app=FastAPI(title='Fraud Detection Suite',version='1.0.0')
@@ -21,11 +24,11 @@ class PredictionRequest(BaseModel):
 @app.get('/')
 def dashboard():
     """Serve the single-page dashboard."""
-    return FileResponse(ROOT/'dashboard/index.html')
+    return FileResponse(paths.DASHBOARD/'index.html')
 
 @app.get('/datasets')
 def list_datasets():
-    """List the datasets this branch can serve."""
+    """List the datasets this server can serve (all eight, or the ones named in FRAUD_SUITE_DATASETS)."""
     return datasets()
 
 def valid(dataset):
@@ -37,14 +40,16 @@ def valid(dataset):
 def detail(dataset: str):
     """Collect metrics, experiment reports, clustering and chart paths of one dataset for the dashboard."""
     valid(dataset)
-    output=ROOT/'evaluation'/dataset
+    output=paths.results(dataset)
     result=dict(id=dataset,**datasets()[dataset])
-    frozen=ROOT/'configs/final_models.json'
+    frozen=paths.FINAL_MODELS
     result['selected']=json.loads(frozen.read_text())['datasets'][dataset] if frozen.exists() else None
     result['metrics']=json.loads((output/('base/metrics.json' if dataset=='baf' else 'metrics.json')).read_text())
     result['balanced']=json.loads((output/'balanced_experiment/report.json').read_text())
-    result['example']=json.loads((ROOT/'examples'/f'{dataset}.json').read_text())
-    result['charts']=[str(p.relative_to(output)) for p in output.rglob('*.png') if 'demo' not in str(p) and 'smoke' not in str(p)]
+    result['example']=json.loads((paths.examples(dataset)/f'{dataset}.json').read_text())
+    # results/legacy/ holds the original standalone repos' charts; the dashboard shows the suite experiments only
+    charts=[p.relative_to(output) for p in output.rglob('*.png')]
+    result['charts']=[str(p) for p in charts if p.parts[0]!='legacy' and 'demo' not in str(p) and 'smoke' not in str(p)]
     latest=output/'supervised_search_v1/report.json'
     result['supervised']=json.loads(latest.read_text()) if latest.exists() else None
     priority=output/'priority_search_v2/report.json'
@@ -72,13 +77,13 @@ def detail(dataset: str):
             'Elliptic retained an offline v3 benchmark with supplied forward-neighbour aggregates. '
             'It is not a validated at-transaction-time model; incoming-only candidates are reported separately.'
             if dataset=='elliptic' and champion.get('reused_checkpoint') else '')
-    fitting_status=ROOT/'evaluation/fit_balance_v3/status.json'
+    fitting_status=paths.RUN_STATUS/'fit_balance_v3/status.json'
     result['fitting_status']=json.loads(fitting_status.read_text()) if fitting_status.exists() else None
-    status=ROOT/'evaluation/priority_search_v2/status.json'
+    status=paths.RUN_STATUS/'priority_search_v2/status.json'
     result['training_status']=json.loads(status.read_text()) if status.exists() else None
     if result['training_status']:
         result['training_status']['completed']=[name for name in datasets()
-            if (ROOT/'evaluation'/name/'priority_search_v2/report.json').exists()]
+            if (paths.results(name)/'priority_search_v2/report.json').exists()]
     return result
 
 @app.get('/datasets/{dataset}/schema')
@@ -86,7 +91,7 @@ def schema(dataset: str,variant: Literal['selected','production','balanced','sup
            fpr_budget: float=.05, threshold_policy: Literal['point','ucb95']='point', review_capacity: float | None=None):
     """Describe the model inputs, threshold and example record for a model version and FPR budget."""
     valid(dataset)
-    selected_features=variant=='selected' and json.loads((ROOT/'configs/final_models.json').read_text())['datasets'][dataset]['experiment']=='feature_policy_v4'
+    selected_features=variant=='selected' and json.loads(paths.FINAL_MODELS.read_text())['datasets'][dataset]['experiment']=='feature_policy_v4'
     if fpr_budget not in ((.005,.01,.02,.03,.05) if variant == 'features' or selected_features else (.005,.01,.05)):
         raise HTTPException(422,'Unsupported FPR budget for this variant')
     if review_capacity not in (None,.005,.01,.02,.05):
@@ -94,7 +99,7 @@ def schema(dataset: str,variant: Literal['selected','production','balanced','sup
     if variant != 'features' and not selected_features and (threshold_policy != 'point' or review_capacity is not None):
         raise HTTPException(422,'Policy scenarios require the features variant')
     try:
-        return json.loads(execute(dataset,[str(ROOT/'utils/worker.py'),dataset,variant,str(fpr_budget),
+        return json.loads(execute(dataset,[str(paths.UTILS/'worker.py'),dataset,variant,str(fpr_budget),
                          threshold_policy,str(review_capacity) if review_capacity is not None else 'none']))
     except RuntimeError as exc:
         raise HTTPException(503,str(exc)) from exc
@@ -110,9 +115,9 @@ def prediction(dataset: str,request: PredictionRequest):
 
 @app.get('/evaluation/{dataset}/{filename:path}')
 def evaluation_file(dataset: str,filename: str):
-    """Serve one saved chart, table or report file from the evaluation folder."""
+    """Serve one saved chart, table or report file from the dataset's results folder."""
     valid(dataset)
-    base=(ROOT/'evaluation'/dataset).resolve()
+    base=paths.results(dataset).resolve()
     path=(base/filename).resolve()
     if not path.is_relative_to(base) or not path.is_file() or path.suffix not in ('.png','.csv','.json','.md'):
         raise HTTPException(404,'Evaluation file not found')

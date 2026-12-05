@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import sys
 
-os.environ.setdefault('MPLCONFIGDIR', str(Path(__file__).resolve().parents[1] / '.cache/matplotlib'))
+os.environ.setdefault('MPLCONFIGDIR', str(Path(__file__).resolve().parents[2] / '.cache/matplotlib'))  # = paths.MATPLOTLIB_CACHE, set before matplotlib loads
 import joblib
 import numpy as np
 import pandas as pd
@@ -20,7 +20,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from threadpoolctl import threadpool_limits
 
-from priority_data import ROOT, CAPS, prepare
+from priority_data import paths, CAPS, prepare
 
 VERSION = 'clustering_v1'
 
@@ -207,7 +207,7 @@ def graphs(out, candidates, groups, profiles):
 def run(dataset):
     """Clustering experiment for one dataset: choose k on training rows, assign every row, read fraud rates
     per cluster, save pipeline, tables, charts and report."""
-    out = ROOT / 'evaluation' / dataset / VERSION
+    out = paths.results(dataset) / VERSION
     out.mkdir(parents=True, exist_ok=True)
     if (out / 'report.json').exists():
         print('ALREADY COMPLETE', dataset, flush=True)
@@ -294,7 +294,7 @@ def write_card(out, report, groups, profiles):
     lines += ['', 'Profiles describe training numeric means relative to the training-fit scale. '
               'Inspect categorical profiles as well; numeric summaries alone do not fully explain mixed-feature distances.', '',
               '## Reproduce', '', 'Run from the suite root:', '', '```bash',
-              f"python training_model/clustering.py --dataset {report['dataset']}", '```', '',
+              f"python ml_core/training/clustering.py --dataset {report['dataset']}", '```', '',
               'Completed folders are preserved. Use a new versioned directory for a new experiment.', '',
               '## Evidence', '', '[Selection and seed stability](silhouette_stability.png) · '
               '[Cluster sizes](cluster_sizes.png) · [Numeric profiles](feature_profiles.png) · '

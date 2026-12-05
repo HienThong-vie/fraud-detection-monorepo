@@ -4,9 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from utils.paths import CHECKPOINT
+CHECKPOINT = Path(__file__).resolve().parent / "checkpoints"  # projects/baf/models/checkpoints
 
 
 def main() -> None:

@@ -4,7 +4,7 @@ from dataclasses import replace
 from ai4cyber.config import TrainingConfig
 from ai4cyber.inference import ModelService
 from ai4cyber.training import run_training
-from scripts.make_demo_data import make_frame
+from make_demo_data import make_frame
 
 
 def test_train_and_predict_end_to_end(tmp_path):

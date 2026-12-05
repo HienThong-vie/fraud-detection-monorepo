@@ -8,7 +8,7 @@ from collections import deque
 import numpy as np
 import pandas as pd
 
-from priority_data import ROOT, project_directory
+from priority_data import paths
 from upgrade_support import before_bucket_history, baf_features
 
 TARGETS = ('baf', 'ieee', 'paysim', 'elliptic')
@@ -82,16 +82,16 @@ def _align_parts(parts, old):
 def prepare(dataset):
     """Build once and cache the v4 frame: the frozen v2 partitions plus engineered features, with
     fingerprints and per-split counts in metadata.json."""
-    directory = ROOT / 'preprocessed_df' / dataset / 'feature_policy_v4'
+    directory = paths.prepared_data(dataset) / 'feature_policy_v4'
     directory.mkdir(parents=True, exist_ok=True)
     if (directory / 'metadata.json').exists():
         return pd.read_pickle(directory / 'data.pkl'), pd.read_pickle(directory / 'natural_train.pkl'), json.loads((directory / 'metadata.json').read_text())
-    sys.path.insert(0, str(project_directory(dataset) / 'src'))
-    old_root = ROOT / 'preprocessed_df' / dataset / 'priority_v2'
+    sys.path.insert(0, str(paths.models(dataset)))
+    old_root = paths.prepared_data(dataset) / 'priority_v2'
     old = pd.read_pickle(old_root / 'data.pkl')
     old_meta = json.loads((old_root / 'metadata.json').read_text())
     old_columns = old_meta['feature_columns']
-    raw_root = ROOT / 'dataset' / dataset
+    raw_root = paths.raw_data(dataset)
     notes, sampling = [], {}
     if dataset == 'baf':
         enriched = baf_features(old[old_columns])
@@ -99,7 +99,7 @@ def prepare(dataset):
         natural = frame[frame._split == 'train'].copy()
         notes.append('Missingness flags, nonnegative log transforms, velocity ratios and device/payment interactions. No protected columns reintroduced; month-level timing only.')
     elif dataset in ('ieee', 'paysim'):
-        config = json.loads((project_directory(dataset) / 'configs/training.json').read_text())
+        config = json.loads(paths.training_config(dataset).read_text())
         config['max_train_rows'] = 300000
         if dataset == 'ieee':
             from ieee_fraud.config import TrainingConfig
@@ -173,7 +173,7 @@ def prepare(dataset):
         from fraudbench.data import load_file, temporal_split
         labelled = load_file(raw_root / 'elliptic_txs_features.csv', raw_root / 'elliptic_txs_classes.csv')
         labelled = labelled.merge(graph, on='tx_id', how='left', validate='one_to_one')
-        config = json.loads((project_directory(dataset) / 'configs/training.json').read_text())
+        config = json.loads(paths.training_config(dataset).read_text())
         splits = temporal_split(labelled, config['train_last_step'], config['validation_last_step'])
         columns = [*old_columns, *graph.columns.drop('tx_id')]
         parts = {name: part[columns].assign(target=part.is_illicit.to_numpy(),

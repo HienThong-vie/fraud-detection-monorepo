@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2] / "projects" / "paysim"  # this script sits in scripts/paysim/
 DESTINATION = PROJECT_ROOT / "data" / "raw"
 EXPECTED_FILE = DESTINATION / "PS_20174392719_1491204439457_log.csv"
 

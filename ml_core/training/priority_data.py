@@ -7,19 +7,20 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402  (re-exported: training scripts import paths from here)
 CAPS = dict(baf=500000, ieee=300000, paysim=300000, handbook=300000,
             sparkov=400000, banksim=300000, ulb=None, elliptic=None)
 
 
 def project_directory(dataset):
-    """Folder of the dataset-specific pipeline (configuration and source package)."""
-    return ROOT / 'pipelines' / dataset if (ROOT / 'pipelines').exists() else ROOT
+    """Folder of one dataset project (configs/, data/, models/, results/)."""
+    return paths.project(dataset)
 
 
 def evaluation_directory(dataset):
     """Folder where the experiment outputs of a dataset are written."""
-    return ROOT / 'evaluation' / dataset if (ROOT / 'pipelines').exists() else ROOT / 'outputs'
+    return paths.results(dataset)
 
 
 def bound(frame, target, maximum, seed):
@@ -73,19 +74,14 @@ def rolling_history(raw):
 def prepare(dataset, smoke=False):
     """Build once and cache the partitions used by experiments v2-v4 (BAF: train months 0-3, calibration 4,
     selection 5, test 6-7), with missing-value codes turned into missing values."""
-    directory = project_directory(dataset)
-    sys.path.insert(0, str(directory / 'src'))
-    if (ROOT / 'pipelines').exists():
-        raw_root = ROOT / 'dataset' / dataset
-    else:
-        linked_raw = ROOT / '.local_datasets' / dataset / 'raw'
-        raw_root = linked_raw if linked_raw.exists() else ROOT / 'data/raw'
-    config = json.loads((directory / 'configs/training.json').read_text())
+    sys.path.insert(0, str(paths.models(dataset)))
+    raw_root = paths.raw_data(dataset)
+    config = json.loads(paths.training_config(dataset).read_text())
     original_cap = config['max_train_rows']
     config['max_train_rows'] = CAPS[dataset]
     config['max_validation_rows'] = config.get('max_validation_rows')
     config['max_test_rows'] = config.get('max_test_rows')
-    prepared_root = ROOT / 'preprocessed_df' / dataset if (ROOT / 'pipelines').exists() else ROOT / 'preprocessed_df'
+    prepared_root = paths.prepared_data(dataset)
     out = prepared_root / ('priority_smoke' if smoke else 'priority_v2')
     out.mkdir(parents=True, exist_ok=True)
     destination = out / 'data.pkl'

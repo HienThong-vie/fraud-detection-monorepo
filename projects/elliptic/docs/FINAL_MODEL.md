@@ -13,10 +13,10 @@ Selection uses the existing chronological-validation winner. Other families rema
 
 Checkpoint SHA-256: `010494ec8e74205e4e8da0464b27e9e532b742a85f7f428eb1286b18e3221f8f`.
 
-[Conda setup and commands](experiment_suite/CONDA_GUIDE.md)
+[Conda setup and commands](CONDA_GUIDE.md)
 
 The `selected` API/CLI variant resolves only this dataset’s frozen champion. Prediction examples and input requirements are available in the dashboard.
 
 The selected classifier remains an offline benchmark. The new clustering experiment includes all 203,769 nodes, including 157,205 unknown labels; unknown is never counted as licit.
 
-[Extended clustering diagnostics](experiment_suite/evaluation/elliptic/clustering_extended_v2/README.md)
+[Extended clustering diagnostics](../results/clustering_extended_v2/README.md)

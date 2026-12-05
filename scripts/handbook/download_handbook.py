@@ -10,7 +10,7 @@ from pathlib import Path
 
 import certifi
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2] / "projects" / "handbook"  # this script sits in scripts/handbook/
 CONFIG_PATH = PROJECT_ROOT / "configs" / "training.json"
 DESTINATION = PROJECT_ROOT / "data" / "raw"
 

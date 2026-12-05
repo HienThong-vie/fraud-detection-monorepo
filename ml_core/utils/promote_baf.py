@@ -8,25 +8,26 @@ import joblib
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'training_model'))
-sys.path.insert(0, str(ROOT / 'pipelines/baf/src'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
+sys.path.insert(0, str(paths.TRAINING))
+sys.path.insert(0, str(paths.models('baf')))
 from finalize_evidence import sha
 from ai4cyber.inference import ModelService
 
 
 def main():
-    registry = json.loads((ROOT / 'configs/final_models.json').read_text())['datasets']['baf']
-    source = ROOT / registry['checkpoint']
+    registry = json.loads(paths.FINAL_MODELS.read_text())['datasets']['baf']
+    source = paths.from_repo(registry['checkpoint'])
     assert sha(source) == registry['checkpoint_sha256']
     bundle = joblib.load(source)
-    destination = ROOT / 'checkpoint/baf'
+    destination = paths.checkpoints('baf')
     backup = destination / 'legacy_7919ca0'
     backup.mkdir(exist_ok=True)
     for name in ('production_model.joblib', 'model_card.json'):
         if (destination / name).exists() and not (backup / name).exists():
             shutil.copy2(destination / name, backup / name)
-    raw_columns = json.loads((ROOT / 'preprocessed_df/baf/priority_v2/metadata.json').read_text())['feature_columns']
+    raw_columns = json.loads((paths.prepared_data('baf') / 'priority_v2/metadata.json').read_text())['feature_columns']
     classifier = bundle['model'].steps[-1][1]
     retained = bundle['model'].steps[0][1].named_steps['screen'].columns_
     bundle.update(pipeline=bundle['model'], experiment='feature_policy_v4', model_name='catboost',
@@ -38,7 +39,7 @@ def main():
         source_checkpoint_sha256=registry['checkpoint_sha256'])
     staged = destination / 'production_model.candidate.joblib'
     joblib.dump(bundle, staged, compress=3)
-    frame = pd.read_pickle(ROOT / 'preprocessed_df/baf/feature_policy_v4/data.pkl')
+    frame = pd.read_pickle(paths.prepared_data('baf') / 'feature_policy_v4/data.pkl')
     test = frame[frame._split == 'test']
     service = ModelService(staged)
     example = test[bundle['feature_columns']].head(1).replace({np.nan: None}).to_dict('records')[0]
@@ -46,7 +47,7 @@ def main():
     expected = round(float(bundle['model'].predict_proba(pd.DataFrame([example]))[0, 1]), 12)
     assert np.isclose(scored['score'], expected, atol=1e-12)
     assert np.isclose(scored['threshold'], bundle['threshold'])
-    old_frame = pd.read_pickle(ROOT / 'preprocessed_df/baf/priority_v2/data.pkl')
+    old_frame = pd.read_pickle(paths.prepared_data('baf') / 'priority_v2/data.pkl')
     raw_example = old_frame[old_frame._split == 'test'][raw_columns].head(1).replace({np.nan: None}).to_dict('records')[0]
     assert np.isclose(service.predict(raw_example)['score'], expected, atol=1e-12)
     staged.replace(destination / 'production_model.joblib')

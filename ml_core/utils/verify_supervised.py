@@ -7,17 +7,18 @@ import joblib
 import numpy as np
 import pandas as pd
 
-ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('dataset');args=parser.parse_args()
     dataset=args.dataset
-    pipeline=ROOT/'pipelines'/dataset
-    sys.path.insert(0,str(pipeline/'src'))
-    sys.path.insert(0,str(ROOT/'training_model'))
-    out=ROOT/'evaluation'/dataset/'supervised_search_v1'
+    pipeline=paths.project(dataset)
+    sys.path.insert(0,str(paths.models(dataset)))
+    sys.path.insert(0,str(paths.TRAINING))
+    out=paths.results(dataset)/'supervised_search_v1'
     report=json.loads((out/'report.json').read_text())
-    prepared=next((pipeline/'preprocessed_df').glob('base_model_data.csv.gz')) if dataset=='baf' else next((pipeline/'preprocessed_df').glob('*.gz'))
+    prepared=next(paths.prepared_data(dataset).glob('base_model_data.csv.gz')) if dataset=='baf' else next(paths.prepared_data(dataset).glob('*.gz'))
     frame=pd.read_csv(prepared,nrows=3)
     for row in report['models']:
         bundle=joblib.load(out/(row['model']+'.joblib'))

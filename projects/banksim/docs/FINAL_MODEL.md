@@ -13,6 +13,6 @@ Selection uses the existing chronological-validation winner. Other families rema
 
 Checkpoint SHA-256: `0c54a822f4272513b5570c581e136449bbf1f8a4013a2d9aed0735e51c15d56c`.
 
-[Conda setup and commands](experiment_suite/CONDA_GUIDE.md)
+[Conda setup and commands](CONDA_GUIDE.md)
 
 The `selected` API/CLI variant resolves only this dataset’s frozen champion. Prediction examples and input requirements are available in the dashboard.

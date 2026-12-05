@@ -16,7 +16,7 @@ class PredictionRequest(BaseModel):
     features: dict[str, Any]
 
 
-MODEL_PATH = Path(os.getenv("AI4CYBER_MODEL_PATH", "artifacts/production_model.joblib"))
+MODEL_PATH = Path(os.getenv("AI4CYBER_MODEL_PATH", "models/checkpoints/production_model.joblib"))
 app = FastAPI(title="AI4Cyber Fraud Review API", version="0.1.0")
 
 

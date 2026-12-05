@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import json
 
-from fraudbench.config import PROJECT_ROOT, load_config
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "projects" / "elliptic" / "models"))
+from fraudbench.config import PROJECT_ROOT, load_config  # noqa: E402
 from fraudbench.data import load_splits
 
 if __name__ == "__main__":

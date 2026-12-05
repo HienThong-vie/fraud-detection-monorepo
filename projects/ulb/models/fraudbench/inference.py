@@ -11,7 +11,7 @@ from .config import PROJECT_ROOT
 
 
 def predict_record(record: dict, model_path: str | Path | None = None) -> dict:
-    path = Path(model_path or PROJECT_ROOT / "checkpoint" / "production_model.joblib")
+    path = Path(model_path or PROJECT_ROOT / "models" / "checkpoints" / "production_model.joblib")
     bundle = joblib.load(path)
     features = pd.DataFrame([record]).loc[:, bundle["feature_columns"]]
     probability = float(bundle["model"].predict_proba(features)[0, 1])

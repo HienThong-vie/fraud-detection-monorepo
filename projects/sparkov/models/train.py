@@ -3,5 +3,5 @@ import subprocess
 import sys
 
 if __name__ == "__main__":
-    root = Path(__file__).resolve().parents[1] / "experiment_suite"
-    subprocess.run([sys.executable, "training_model/fit_balance_search.py", "--dataset", "sparkov"], cwd=root, check=True)
+    root = Path(__file__).resolve().parents[3] / "ml_core"
+    subprocess.run([sys.executable, "training/fit_balance_search.py", "--dataset", "sparkov"], cwd=root, check=True)

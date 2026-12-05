@@ -375,7 +375,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--config", type=Path, default=Path("configs/training.json"))
     parser.add_argument("--artifacts", type=Path, default=Path("artifacts"))
     parser.add_argument("--outputs", type=Path, default=Path("outputs"))
-    parser.add_argument("--processed", type=Path, default=Path("data/processed"))
+    parser.add_argument("--processed", type=Path, default=Path("data/prepared"))
     return parser.parse_args()
 
 

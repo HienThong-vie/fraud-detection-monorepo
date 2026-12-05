@@ -172,7 +172,7 @@ def save_plots(comparison, validation, validation_scores, test, test_score, thre
 def train(config_path: str | Path) -> dict:
     config = load_config(config_path)
     splits, full_frame = load_splits(config)
-    save_processed(splits, PROJECT_ROOT / "preprocessed_df" / "model_data.csv.gz")
+    save_processed(splits, PROJECT_ROOT / "data" / "prepared" / "model_data.csv.gz")
     train_x, train_y = splits["train"]
     validation_x, validation_y = splits["validation"]
     fitted, validation_scores, thresholds, rows = {}, {}, {}, []

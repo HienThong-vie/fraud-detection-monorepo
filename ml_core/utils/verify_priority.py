@@ -11,15 +11,16 @@ import joblib
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
 
 
 def verify(dataset, experiment='priority_search_v2'):
-    sys.path.insert(0, str(ROOT / 'pipelines' / dataset / 'src'))
-    sys.path.insert(0, str(ROOT / 'training_model'))
-    folder = ROOT / 'evaluation' / dataset / experiment
+    sys.path.insert(0, str(paths.models(dataset)))
+    sys.path.insert(0, str(paths.TRAINING))
+    folder = paths.results(dataset) / experiment
     report = json.loads((folder / 'report.json').read_text())
-    prepared = pd.read_pickle(ROOT / 'preprocessed_df' / dataset / 'priority_v2/data.pkl')
+    prepared = pd.read_pickle(paths.prepared_data(dataset) / 'priority_v2/data.pkl')
     test = prepared[prepared._split == 'test']
     calibration = prepared[prepared._split == 'calibration']
     saved = pd.read_csv(folder / 'test_predictions.csv')
@@ -58,7 +59,7 @@ def verify(dataset, experiment='priority_search_v2'):
         for row in frozen['models']:
             assert admissible(row, frozen['incumbent_comparison'][row['model']])
         champion = next(r for r in frozen['models'] if r['model'] == frozen['winner'])
-        old = json.loads((ROOT / 'evaluation' / dataset / 'priority_search_v2/report.json').read_text())
+        old = json.loads((paths.results(dataset) / 'priority_search_v2/report.json').read_text())
         assert admissible(champion, frozen['incumbent_comparison'][old['winner']])
         for row in report['models']:
             for budget, metrics in row['calibration_operating_points'].items():
@@ -83,8 +84,8 @@ if __name__ == '__main__':
     if args.dataset:
         verify(args.dataset, args.experiment)
     else:
-        registry = json.loads((ROOT / 'configs/datasets.json').read_text())
+        registry = json.loads(paths.REGISTRY.read_text())
         for dataset in registry:
-            if (ROOT / 'evaluation' / dataset / args.experiment / 'report.json').exists():
+            if (paths.results(dataset) / args.experiment / 'report.json').exists():
                 subprocess.run([sys.executable, __file__, '--dataset', dataset, '--experiment', args.experiment],
-                               env=dict(os.environ, MPLCONFIGDIR=str(ROOT / '.cache/matplotlib')), check=True)
+                               env=dict(os.environ, MPLCONFIGDIR=str(paths.MATPLOTLIB_CACHE)), check=True)

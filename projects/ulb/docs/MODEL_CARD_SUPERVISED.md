@@ -14,6 +14,6 @@ Maximize worst utility across two selection-validation subsets minus 0.03 * posi
 Existing temporal test periods have already been inspected. Exploratory, not an untouched final evaluation. Validation subsets are stratified because exported tables do not consistently retain event timestamps. No test metric chooses a candidate. BAF is Base only; variants retain original reports. No production checkpoint replacement.
 
 [Full protocol and results](outputs/supervised_search_v1/report.json)
-[Training instructions](training_model/FOUR_SUPERVISED.md)
+[Training instructions](../../../ml_core/training/FOUR_SUPERVISED.md)
 
 The original README retains dataset source, licence and attribution. Scores support review; they do not establish fraud. Existing production artifacts were retained separately.

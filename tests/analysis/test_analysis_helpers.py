@@ -7,13 +7,15 @@ import sys
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0,str(Path(__file__).resolve().parent))
-from a2_analysis import eda, isoforest
+REPO = Path(__file__).resolve().parents[2]
+ANALYSIS = REPO / 'projects' / 'baf' / 'analysis'   # notebooks + a2_analysis helpers
+sys.path.insert(0, str(ANALYSIS))
+from a2_analysis import eda, isoforest  # noqa: E402
 
 
 def test_notebooks_are_valid_and_code_cells_parse():
     import nbformat
-    for path in Path(__file__).parent.glob('*A2*.ipynb'):
+    for path in ANALYSIS.glob('*A2*.ipynb'):
         notebook = nbformat.read(path,as_version=4)
         nbformat.validate(notebook)
         for cell in notebook.cells:
@@ -45,9 +47,8 @@ def test_unsupervised_fit_and_metric_diagnostics():
 
 
 def test_saved_results_are_separate_from_champion():
-    root = Path(__file__).parents[1]
-    comparison = pd.read_csv(root/'notebooks/a2_outputs/tables/isoforest_comparison.csv')
+    comparison = pd.read_csv(ANALYSIS/'a2_outputs/tables/isoforest_comparison.csv')
     assert set(comparison.val_month) == {3,4,5}
     assert len(comparison) == 6
-    registry = json.loads((root/'experiment_suite/configs/final_models.json').read_text())
+    registry = json.loads((REPO/'configs/final_models.json').read_text())
     assert registry['datasets']['baf']['model'] == 'catboost'

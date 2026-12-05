@@ -20,7 +20,7 @@ EXPECTED_FILES = [
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--destination", type=Path, default=Path("data/raw"))
+    parser.add_argument("--destination", type=Path, default=Path(__file__).resolve().parents[2] / "projects" / "baf" / "data" / "raw")
     args = parser.parse_args()
     args.destination.mkdir(parents=True, exist_ok=True)
     try:

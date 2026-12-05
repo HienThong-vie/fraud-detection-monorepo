@@ -17,11 +17,11 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer
 
-from priority_data import prepare, ROOT, CAPS, project_directory, evaluation_directory
+from priority_data import prepare, paths, CAPS, evaluation_directory
 from supervised_search import templates, measure, plots
 from supervised_support import native_frame
 
-os.environ.setdefault('MPLCONFIGDIR', str(ROOT / '.cache/matplotlib'))
+os.environ.setdefault('MPLCONFIGDIR', str(paths.MATPLOTLIB_CACHE))
 
 BUDGETS = (.005, .01, .05)
 VERSION = 'priority_search_v2'
@@ -166,9 +166,8 @@ def budget_plot(out, rows):
 
 def _run(dataset, smoke=False):
     """Experiment priority_search_v2, kept for provenance; the active version is recorded in configs/final_models.json."""
-    directory = project_directory(dataset)
-    sys.path.insert(0, str(directory / 'src'))
-    os.chdir(directory)
+    sys.path.insert(0, str(paths.models(dataset)))
+    os.chdir(paths.project(dataset))
     out = evaluation_directory(dataset) / ('priority_search_smoke' if smoke else VERSION)
     out.mkdir(parents=True, exist_ok=True)
     if (out / 'report.json').exists():
@@ -258,11 +257,11 @@ def _run(dataset, smoke=False):
     report = dict(**protocol, winner=winner, total_fits=len(trials), models=rows)
     (out / 'example.json').write_text(test[columns].head(1).replace({np.nan: None}).to_json(orient='records', indent=2))
     (out / 'report.json').write_text(json.dumps(report, indent=2))
-    if not smoke and (ROOT / 'configs/datasets.json').exists():
+    if not smoke and paths.REGISTRY.exists():
         import subprocess
-        subprocess.run([sys.executable, str(ROOT / 'utils/verify_priority.py'), '--dataset', dataset],
-                       cwd=ROOT, check=True)
-        subprocess.run([sys.executable, str(ROOT / 'utils/summarize_priority.py')], cwd=ROOT, check=True)
+        subprocess.run([sys.executable, str(paths.UTILS / 'verify_priority.py'), '--dataset', dataset],
+                       cwd=paths.CORE, check=True)
+        subprocess.run([sys.executable, str(paths.UTILS / 'summarize_priority.py')], cwd=paths.CORE, check=True)
     print('COMPLETE', dataset, winner, next(r['test'] for r in rows if r['model'] == winner), flush=True)
     return report
 

@@ -1,13 +1,13 @@
 # Four supervised classifiers per dataset
 
-Run on the local Mac CPU from the project root:
+Run on the local Mac CPU from the repository root:
 
 ```bash
-python training_model/supervised_search.py --dataset baf
+python ml_core/training/supervised_search.py --dataset baf
 ```
 
-In a standalone dataset branch, use that branch's dataset ID in the same command. The script detects
-the branch's project root. It reads `preprocessed_df/` and uses the existing artifact's feature list.
+For another dataset, use its ID in the same command. The script works in `projects/<dataset>/` (or the
+folder given with `--project-root`). It reads `data/prepared/` and uses the existing checkpoint's feature list.
 Raw records must first be processed by the original dataset-specific preparation pipeline.
 
 Exactly four families are compared: logistic regression, random forest, extra trees, and gradient
@@ -43,7 +43,7 @@ remain exploratory. Confirmation requires fresh later observations. A low loss o
 does not establish good generalization. No minimum precision/recall is claimed when the data cannot
 support it. BAF tuning in this round covers Base; original variant analyses remain available separately.
 
-Outputs under `outputs/supervised_search_v1/`:
+Outputs under `projects/<dataset>/results/supervised_search_v1/`:
 
 - `report.json`, `protocol.json`, `selection.json`, `trials.json`
 - `model_comparison.csv`: train, validation, test metrics for all four models

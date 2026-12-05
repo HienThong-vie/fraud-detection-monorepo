@@ -9,7 +9,7 @@ This project uses the IEEE-CIS Fraud Detection competition files supplied by the
 - `test_identity.csv`
 - `sample_submission.csv`
 
-The raw files total approximately 1.3 GB and are not copied into Git. Run `python scripts/link_data.py`
+The raw files total approximately 1.3 GB and are not copied into Git. Run `python scripts/ieee/link_data.py`
 as described in the README to create local symbolic links. The test identity file uses hyphenated `id-*`
 column names while the training identity file uses underscored `id_*` names; the loader normalizes both
 to the underscored form before merging.

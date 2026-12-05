@@ -6,7 +6,8 @@ import joblib
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
 
 def main():
     """Score records (from stdin) or describe the model, for one dataset, model version and FPR budget; runs
@@ -14,7 +15,7 @@ def main():
     dataset, variant = sys.argv[1:3]
     requested_variant = variant
     if variant == 'selected':
-        final = json.loads((ROOT / 'configs/final_models.json').read_text())['datasets'][dataset]
+        final = json.loads(paths.FINAL_MODELS.read_text())['datasets'][dataset]
         variant = {'feature_policy_v4':'features','fit_balance_v3':'fitting','priority_search_v2':'priority'}[final['experiment']]
     budget = float(sys.argv[3]) if len(sys.argv)>3 else .05
     policy = sys.argv[4] if len(sys.argv)>4 else 'point'
@@ -27,20 +28,20 @@ def main():
         from experiments import features_ready
         if not features_ready(dataset):
             raise ValueError('Feature experiment has not completed independent verification')
-        sys.path.insert(0, str(ROOT/'training_model'))
+        sys.path.insert(0, str(paths.TRAINING))
     elif budget not in (.005,.01,.05):
         raise ValueError('FPR budget must be 0.005, 0.01 or 0.05')
-    location = ROOT/'checkpoint'/dataset
+    location = paths.checkpoints(dataset)
     if variant == 'fitting':
         from experiments import fitting_ready
         if not fitting_ready(dataset):
             raise ValueError('Fitting experiment has not completed independent verification')
     experiment = 'feature_policy_v4' if variant == 'features' else 'fit_balance_v3' if variant == 'fitting' else 'priority_search_v2'
-    path = (ROOT/'evaluation'/dataset/experiment/'champion.joblib' if variant in ('priority', 'fitting', 'features')
-            else ROOT/'evaluation'/dataset/'supervised_search_v1/champion.joblib' if variant == 'supervised'
+    path = (paths.results(dataset)/experiment/'champion.joblib' if variant in ('priority', 'fitting', 'features')
+            else paths.results(dataset)/'supervised_search_v1/champion.joblib' if variant == 'supervised'
             else location/('production_model.joblib' if variant == 'production' else 'balanced_experiment/model.joblib'))
     if dataset == 'baf' and variant == 'production':
-        sys.path.insert(0, str(ROOT/'training_model'))
+        sys.path.insert(0, str(paths.TRAINING))
     bundle = joblib.load(path)
     if requested_variant == 'selected':
         import hashlib
@@ -61,14 +62,14 @@ def main():
     if records is None:
         response = {'features':list(columns),'model':bundle.get('selected_model',bundle.get('winner',bundle.get('model_name'))),'threshold':threshold}
         if variant in ('priority', 'fitting', 'features'):
-            response['example'] = json.loads((ROOT/'evaluation'/dataset/experiment/'example.json').read_text())
+            response['example'] = json.loads((paths.results(dataset)/experiment/'example.json').read_text())
             response['validation_fpr_budget'] = budget
             response['experiment'] = experiment
         if chosen_policy:
             response['threshold_policy'] = chosen_policy
             response['history_assumptions'] = bundle['history_assumptions']
         if variant == 'production' and bundle.get('experiment') == 'feature_policy_v4':
-            response['example'] = json.loads((ROOT/'evaluation/baf/feature_policy_v4/example.json').read_text())
+            response['example'] = json.loads((paths.results('baf')/'feature_policy_v4/example.json').read_text())
             response['experiment'] = 'feature_policy_v4'
         print(json.dumps(response))
         return

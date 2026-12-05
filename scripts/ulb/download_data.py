@@ -8,7 +8,7 @@ from pathlib import Path
 import certifi
 
 URL = "https://storage.googleapis.com/download.tensorflow.org/data/creditcard.csv"
-DESTINATION = Path(__file__).resolve().parents[1] / "data" / "raw" / "creditcard.csv"
+DESTINATION = Path(__file__).resolve().parents[2] / "projects" / "ulb" / "data" / "raw" / "creditcard.csv"
 
 
 if __name__ == "__main__":

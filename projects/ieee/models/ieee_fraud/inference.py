@@ -10,7 +10,7 @@ import pandas as pd
 
 
 class ModelService:
-    def __init__(self, artifact_path: str | Path = "artifacts/production_model.joblib"):
+    def __init__(self, artifact_path: str | Path = "models/checkpoints/production_model.joblib"):
         artifact = joblib.load(artifact_path)
         self.model = artifact["model"]
         self.feature_columns = artifact["feature_columns"]
@@ -35,7 +35,7 @@ class ModelService:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
-    parser.add_argument("--model", type=Path, default=Path("artifacts/production_model.joblib"))
+    parser.add_argument("--model", type=Path, default=Path("models/checkpoints/production_model.joblib"))
     args = parser.parse_args()
     features = json.loads(args.input.read_text(encoding="utf-8"))
     print(json.dumps(ModelService(args.model).predict(features), indent=2))

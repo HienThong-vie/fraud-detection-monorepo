@@ -192,7 +192,7 @@ def train(config_path: str | Path) -> dict:
     checkpoint_dir = PROJECT_ROOT / "checkpoint"
     frame = load_raw(config["dataset_path"])
     splits = prepare_splits(frame, config)
-    save_processed(splits, PROJECT_ROOT / "preprocessed_df" / "paysim_model_data.csv.gz")
+    save_processed(splits, PROJECT_ROOT / "data" / "prepared" / "paysim_model_data.csv.gz")
 
     fitted, comparison, validation_probabilities, thresholds = fit_candidates(splits, config)
     winner = str(comparison.iloc[0]["model"])

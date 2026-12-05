@@ -1,4 +1,4 @@
-"""Portable checks for either the complete suite or a single-dataset branch."""
+"""Checks of the frozen release for every dataset in configs/final_models.json."""
 import ast
 import json
 from pathlib import Path
@@ -6,10 +6,11 @@ import sys
 
 import pytest
 from fastapi.testclient import TestClient
-from app import app
 
-ROOT = Path(__file__).resolve().parents[1]
-SELECTED = json.loads((ROOT/'configs/final_models.json').read_text())['datasets']
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'ml_core'))
+import paths  # noqa: E402
+from app import app  # noqa: E402
+SELECTED = json.loads(paths.FINAL_MODELS.read_text())['datasets']
 
 
 @pytest.mark.parametrize('dataset', list(SELECTED))
@@ -26,28 +27,28 @@ def test_selected_default(dataset):
 
 @pytest.mark.parametrize('dataset', list(SELECTED))
 def test_prepared_evidence(dataset):
-    result = json.loads((ROOT/'evaluation'/dataset/'prepared_workflow/score.json').read_text())
+    result = json.loads((paths.results(dataset)/'prepared_workflow/score.json').read_text())
     if dataset == 'baf':
-        manifest = json.loads((ROOT/'final_model_data/Base_v4_final_model_data_manifest.json').read_text())
+        manifest = json.loads((paths.final_data('baf')/'Base_v4_final_model_data_manifest.json').read_text())
         assert manifest['rows'] == 650000
-        check = json.loads((ROOT/'evaluation/baf/independent_check_v4_result.json').read_text())
+        check = json.loads((paths.results('baf')/'independent_check_v4_result.json').read_text())
         assert check['status'] == 'passed'
     else:
-        manifest = json.loads((ROOT/'final_model_data'/dataset/'manifest.json').read_text())
+        manifest = json.loads((paths.final_data(dataset)/'manifest.json').read_text())
         assert manifest['exact_round_trip_verified']
         assert result['matches_frozen_test_metrics']
         assert manifest['checkpoint_sha256'] == SELECTED[dataset]['checkpoint_sha256']
 
 
 def test_feature_policy_functions_documented():
-    tree = ast.parse((ROOT/'training_model/feature_policy_search.py').read_text())
+    tree = ast.parse((paths.TRAINING/'feature_policy_search.py').read_text())
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             assert ast.get_docstring(node), node.name
 
 
 def test_csv_tampering_rejected(tmp_path):
-    sys.path.insert(0, str(ROOT/'training_model'))
+    sys.path.insert(0, str(paths.TRAINING))
     from prepared_workflow import load_prepared
     (tmp_path/'manifest.json').write_text(json.dumps({'dataset':'demo','csv_sha256':'incorrect'}))
     (tmp_path/'model_data.csv').write_text('x\n1\n')
@@ -62,7 +63,7 @@ def test_refit_uses_train_only_and_is_reloadable(tmp_path):
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import Pipeline
     from sklearn.preprocessing import StandardScaler
-    sys.path.insert(0, str(ROOT/'training_model'))
+    sys.path.insert(0, str(paths.TRAINING))
     from prepared_workflow import refit
     from priority_search import fpr_threshold, predict_scores
     frame = pd.DataFrame({'x':np.arange(80,dtype=float),'target':np.tile([0,1],40),

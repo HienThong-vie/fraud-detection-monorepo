@@ -133,11 +133,11 @@ def build_log(model_card_path: Path, profile_path: Path) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model-card", type=Path, default=Path("artifacts/model_card.json"))
+    parser.add_argument("--model-card", type=Path, default=Path(__file__).resolve().parents[2] / "projects" / "baf" / "models" / "checkpoints" / "model_card.json")
     parser.add_argument(
-        "--profiles", type=Path, default=Path("outputs/profiling/profile_manifest.json")
+        "--profiles", type=Path, default=Path(__file__).resolve().parents[2] / "projects" / "baf" / "results" / "legacy" / "profiling" / "profile_manifest.json"
     )
-    parser.add_argument("--output", type=Path, default=Path("outputs/TRAINING_RUN_LOG.md"))
+    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[2] / "projects" / "baf" / "results" / "legacy" / "TRAINING_RUN_LOG.md")
     args = parser.parse_args()
     args.output.write_text(build_log(args.model_card, args.profiles), encoding="utf-8")
     print(f"Training log written to {args.output}")

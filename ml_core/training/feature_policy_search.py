@@ -24,7 +24,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score, log_loss, co
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from priority_data import ROOT, project_directory, evaluation_directory, bound
+from priority_data import paths, evaluation_directory, bound
 from priority_search import predict_scores, selection_blocks, priority_utility, budget_plot
 from supervised_search import measure, plots
 from fit_balance_search import inner_split, diagnostic_plot
@@ -33,7 +33,7 @@ from upgrade_data import TARGETS, prepare, fingerprint
 from upgrade_support import FeatureScreen, NativeFrame
 
 VERSION = 'feature_policy_v4'
-os.environ.setdefault('MPLCONFIGDIR', str(ROOT / '.cache/matplotlib'))
+os.environ.setdefault('MPLCONFIGDIR', str(paths.MATPLOTLIB_CACHE))
 
 
 def weighted_measure(y, scores, threshold, weight=None):
@@ -271,7 +271,7 @@ def run(dataset, smoke=False):
 def _run(dataset, smoke, folder):
     """The experiment: re-score v3 incumbents, fit and assess new candidates, choose the champion on
     validation, freeze it, then score the test months and save all outputs."""
-    sys.path.insert(0, str(project_directory(dataset) / 'src'))
+    sys.path.insert(0, str(paths.models(dataset)))
     frame, natural, metadata = prepare(dataset)
     columns = metadata['feature_columns']
     train, cal, selection, test = [frame[frame._split == s].copy() for s in ('train', 'calibration', 'selection', 'test')]

@@ -10,8 +10,9 @@ import numpy as np
 import pandas as pd
 from sklearn.base import clone
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT/'training_model'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
+sys.path.insert(0, str(paths.TRAINING))
 from priority_search import predict_scores, fpr_threshold
 from supervised_search import measure
 
@@ -24,9 +25,9 @@ def digest(path):
 
 def selected_bundle(dataset, model_path=None):
     """Load a trusted local bundle; the default must match the frozen registry checksum."""
-    selected = json.loads((ROOT/'configs/final_models.json').read_text())['datasets'][dataset]
-    sys.path.insert(0, str(ROOT/'pipelines'/dataset/'src'))
-    path = Path(model_path) if model_path else ROOT/selected['checkpoint']
+    selected = json.loads(paths.FINAL_MODELS.read_text())['datasets'][dataset]
+    sys.path.insert(0, str(paths.models(dataset)))
+    path = Path(model_path) if model_path else paths.from_repo(selected['checkpoint'])
     if not model_path and digest(path) != selected['checkpoint_sha256']:
         raise ValueError('Selected checkpoint checksum differs from registry')
     return selected, joblib.load(path)
@@ -145,7 +146,7 @@ def main():
     args = parser.parse_args()
     if args.result and args.result.exists():
         raise FileExistsError(args.result)
-    directory = args.data_dir or ROOT/'final_model_data'/args.dataset
+    directory = args.data_dir or paths.final_data(args.dataset)
     if args.mode=='export':
         result = export(args.dataset,directory)
     else:
@@ -162,7 +163,7 @@ def main():
             if manifest['checkpoint_sha256'] != selected['checkpoint_sha256']:
                 raise ValueError('Prepared data came from another selected checkpoint')
             if args.mode=='refit':
-                output = args.output or ROOT/'checkpoint'/args.dataset/'prepared_refit'
+                output = args.output or paths.checkpoints(args.dataset)/'prepared_refit'
                 if output.exists():
                     raise FileExistsError('Preserving existing refit; choose another --output')
                 bundle = refit(bundle,frame,selected['model'])

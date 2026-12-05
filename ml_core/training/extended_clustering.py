@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
-from priority_data import ROOT, prepare
+from priority_data import paths, prepare
 from clustering import fit_search, feature_columns, graphs, wilson_interval
 
 VERSION = 'clustering_extended_v2'
@@ -18,7 +18,7 @@ def load_data(dataset):
     if dataset == 'baf':
         frame, metadata = prepare(dataset)
         return frame, feature_columns(dataset, metadata['feature_columns'])
-    directory = ROOT / 'dataset/elliptic'
+    directory = paths.raw_data('elliptic')
     names = ['tx_id', 'time_step', *[f'feature_{i}' for i in range(1, 166)]]
     frame = pd.read_csv(directory / 'elliptic_txs_features.csv', header=None, names=names,
                         usecols=range(95))
@@ -68,7 +68,7 @@ def group_metrics(frame, assignments, k):
 
 
 def run(dataset):
-    folder = ROOT / 'evaluation' / dataset / VERSION
+    folder = paths.results(dataset) / VERSION
     folder.mkdir(parents=True, exist_ok=True)
     if (folder / 'verification.json').exists():
         print('ALREADY VERIFIED', dataset, flush=True)
@@ -133,7 +133,7 @@ def run(dataset):
 
 
 def verify(dataset):
-    folder = ROOT / 'evaluation' / dataset / VERSION
+    folder = paths.results(dataset) / VERSION
     frame, columns = load_data(dataset)
     report = json.loads((folder / 'report.json').read_text())
     expected = pd.read_csv(folder / 'cluster_metrics_all_k.csv')

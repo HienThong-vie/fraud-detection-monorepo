@@ -64,7 +64,7 @@ def make_frame(rows: int, seed: int, shift: float = 0.0) -> pd.DataFrame:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--destination", type=Path, default=Path("data/demo"))
+    parser.add_argument("--destination", type=Path, default=Path(__file__).resolve().parents[2] / "projects" / "baf" / "data" / "demo")
     parser.add_argument("--rows", type=int, default=6000)
     args = parser.parse_args()
     args.destination.mkdir(parents=True, exist_ok=True)

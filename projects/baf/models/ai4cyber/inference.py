@@ -24,7 +24,7 @@ class ModelService:
                 f"Model artifact not found: {self.artifact_path}. Run the training command first."
             )
         for root in [*self.artifact_path.resolve().parents, *Path(__file__).resolve().parents]:
-            for candidate in (root / 'training_model', root / 'experiment_suite/training_model'):
+            for candidate in (root / 'ml_core' / 'training',):  # where upgrade_support.py lives in the monorepo
                 if (candidate / 'upgrade_support.py').exists():
                     sys.path.insert(0, str(candidate))
         self.artifact: dict = joblib.load(self.artifact_path)
@@ -109,7 +109,7 @@ class ModelService:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", type=Path, default=Path("artifacts/production_model.joblib"))
+    parser.add_argument("--model", type=Path, default=Path("models/checkpoints/production_model.joblib"))
     parser.add_argument("--input", type=Path, required=True, help="JSON object of model features")
     args = parser.parse_args()
     payload = json.loads(args.input.read_text(encoding="utf-8"))

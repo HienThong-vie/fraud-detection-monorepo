@@ -171,7 +171,7 @@ def train(config_path: str | Path) -> dict:
     dataset_directory = Path(config["dataset_directory"])
     frame = load_raw(dataset_directory)
     splits = prepare_splits(frame, config)
-    save_processed(splits, PROJECT_ROOT / "preprocessed_df" / "handbook_model_data.csv.gz")
+    save_processed(splits, PROJECT_ROOT / "data" / "prepared" / "handbook_model_data.csv.gz")
 
     fitted, comparison, validation_probabilities, thresholds = fit_candidates(splits, config)
     winner = str(comparison.iloc[0]["model"])

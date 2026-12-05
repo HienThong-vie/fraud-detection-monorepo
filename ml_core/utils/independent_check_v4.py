@@ -7,8 +7,9 @@ import sys
 import joblib
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT/'training_model'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
+sys.path.insert(0, str(paths.TRAINING))
 from reproduce_from_prepared import DATA, load_prepared, features
 from priority_search import predict_scores
 from threshold_policy import calibrate
@@ -18,7 +19,7 @@ from supervised_search import measure
 def verify(path):
     """Assert all 200 calibration policies and every recorded test metric before returning a report."""
     frame, inputs = load_prepared(path)
-    folder = ROOT/'evaluation/baf/feature_policy_v4'
+    folder = paths.results('baf')/'feature_policy_v4'
     report = json.loads((folder/'report.json').read_text())
     x = features(frame, inputs)
     test = frame._split == 'test'
@@ -64,7 +65,7 @@ def verify(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', type=Path, default=DATA)
-    parser.add_argument('--output', type=Path, default=ROOT/'evaluation/baf/independent_check_v4_result.json')
+    parser.add_argument('--output', type=Path, default=paths.results('baf')/'independent_check_v4_result.json')
     args = parser.parse_args()
     if args.output.exists():
         raise FileExistsError('Preserving existing verification; choose a new --output file')

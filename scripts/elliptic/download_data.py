@@ -10,7 +10,7 @@ import certifi
 
 BASE = "https://data.pyg.org/datasets/elliptic"
 FILES = ["elliptic_txs_features.csv", "elliptic_txs_classes.csv", "elliptic_txs_edgelist.csv"]
-RAW = Path(__file__).resolve().parents[1] / "data" / "raw"
+RAW = Path(__file__).resolve().parents[2] / "projects" / "elliptic" / "data" / "raw"
 
 
 if __name__ == "__main__":

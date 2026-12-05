@@ -18,7 +18,7 @@ class PredictionRequest(BaseModel):
 
 @lru_cache
 def service() -> ModelService:
-    return ModelService(os.getenv("IEEE_MODEL_PATH", "artifacts/production_model.joblib"))
+    return ModelService(os.getenv("IEEE_MODEL_PATH", "models/checkpoints/production_model.joblib"))
 
 
 @app.get("/")

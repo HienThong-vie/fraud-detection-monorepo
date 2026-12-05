@@ -1,10 +1,13 @@
 # AP, recall and false-positive-rate experiment (v2)
 
-Run in PyCharm with the suite `.venv/bin/python`, or from its terminal:
+Run in PyCharm with the suite `.venv/bin/python`, or from its terminal, in the repository root.
+Note: `run_priority_search.py` and `summarize_priority.py` were not in the source repository. Run one dataset
+at a time with `python ml_core/training/priority_search.py --dataset <id>` (or `python projects/<id>/models/train.py`
+for BankSim and Handbook, whose selected experiment is this one).
 
 ```bash
-python utils/run_priority_search.py
-python utils/run_priority_search.py --datasets handbook baf
+python ml_core/utils/run_priority_search.py
+python ml_core/utils/run_priority_search.py --datasets handbook baf
 ```
 
 Runs sequentially on the local Mac CPU, with four threads per estimator. Completed candidates
@@ -13,7 +16,7 @@ configuration or input data and reuse an old candidate cache; use a new experime
 Smoke tests use separate directories and never appear as full training results.
 
 On this 32 GB / 10-core Mac, a second reverse-order queue can be run with
-`python utils/run_priority_search.py --datasets ulb banksim sparkov paysim ieee elliptic --status-name supplemental`.
+`python ml_core/utils/run_priority_search.py --datasets ulb banksim sparkov paysim ieee elliptic --status-name supplemental`.
 Use at most these two queues (eight estimator threads total). Per-dataset file locks prevent
 duplicate training/output writes; completed reports are skipped. Supplemental status is separate.
 The `fcntl` lock is macOS/Linux-specific; Windows needs an equivalent lock before running concurrent queues.
@@ -58,13 +61,14 @@ The local implementation uses NumPy search boundaries and prior-event cumulative
 
 ## Evidence and limitations
 
-Per dataset: `evaluation/<id>/priority_search_v2/` contains `report.json`, `protocol.json`,
+Per dataset: `projects/<id>/results/priority_search_v2/` contains `report.json`, `protocol.json`,
 `selection.json`, all trial records, `operating_points.csv`, `model_comparison.csv`, predictions,
 four fitted `.joblib` pipelines, `champion.joblib` and seven PNG charts. Full training logs and
-runner status are in `evaluation/priority_search_v2/`. New prepared tables are separate under
-`preprocessed_df/<id>/priority_v2/`; v1 and production data/checkpoints remain unchanged.
-Consolidated results are in `evaluation/priority_search_v2/RESULTS.md`, `WINNERS.csv`,
-`ALL_OPERATING_POINTS.csv` and `V1_V2_COMPARISON.csv`. Each completed full run reloads all
+runner status are in `.cache/run_status/priority_search_v2/`. New prepared tables are separate under
+`projects/<id>/data/prepared/priority_v2/`; v1 and production data/checkpoints remain unchanged.
+The consolidated files `RESULTS.md`, `WINNERS.csv`, `ALL_OPERATING_POINTS.csv` and
+`V1_V2_COMPARISON.csv` came from `summarize_priority.py`, which is not in this repository, so they are
+not included. Each completed full run reloads all
 four family checkpoints and independently reproduces test scores and calibrated thresholds.
 Forest fitting uses four threads; forest prediction uses a fixed single-thread reduction order.
 New scores are stored and served at 12-decimal precision to make exact threshold ties reproducible.
@@ -81,8 +85,8 @@ new experiment defaults to a 1% validation budget. Production is still available
 CLI example after Handbook completes:
 
 ```bash
-python predict.py --dataset handbook --variant priority --fpr-budget 0.01 --input evaluation/handbook/priority_search_v2/example.json
-python utils/verify_priority.py
+python ml_core/predict.py --dataset handbook --variant priority --fpr-budget 0.01 --input projects/handbook/results/priority_search_v2/example.json
+python ml_core/utils/verify_priority.py
 ```
 
 The test periods have already been inspected; results remain exploratory. Use a genuinely

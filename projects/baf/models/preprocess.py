@@ -7,15 +7,18 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from utils.paths import CONFIG, DATASET_RAW, EVALUATION_RESULTS, PREPROCESSED_DF
+# project folders; this file sits in projects/<dataset>/models/ (was utils/paths.py of the old layout)
+CHECKPOINT = ROOT / "models" / "checkpoints"
+CONFIG = ROOT / "configs" / "training.json"
+DATASET_RAW = ROOT / "data" / "raw"
+EVALUATION_RESULTS = ROOT / "results" / "legacy"
+PREPROCESSED_DF = ROOT / "data" / "prepared"
 
 
 def main() -> None:
     environment = os.environ.copy()
     environment["PYTHONPATH"] = os.pathsep.join(
-        [str(ROOT / "src"), environment.get("PYTHONPATH", "")]
+        [str(ROOT / "models"), environment.get("PYTHONPATH", "")]
     )
     subprocess.run(
         [

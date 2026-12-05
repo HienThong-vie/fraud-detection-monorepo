@@ -13,14 +13,14 @@ Selection uses the existing chronological-validation winner. Other families rema
 
 Checkpoint SHA-256: `6655ca84af79c1a6bbdf8b5a61e5fd8178320476ef257c34da7b4f1f8a2927a3`.
 
-[Conda setup and commands](experiment_suite/CONDA_GUIDE.md)
+[Conda setup and commands](CONDA_GUIDE.md)
 
 The `selected` API/CLI variant resolves only this dataset’s frozen champion. Prediction examples and input requirements are available in the dashboard.
 
 The production model and card now match v4 CatBoost. The previous model is preserved under `legacy_7919ca0/`. Both original 26-field inputs and the 60-field engineered schema are supported by the BAF production service.
 
-[Age-group fairness](experiment_suite/evaluation/baf/final_evidence/fairness_age.csv) · [Processed-data manifest](dataset/Base_final_model_data_manifest.json)
+[Age-group fairness](../results/final_evidence/fairness_age.csv) · [Processed-data manifest](../results/final_evidence/data_export_manifest.json)
 
 Observed FPR remains higher in the age≥50 group; age exclusion does not establish fairness.
 
-[Extended clustering diagnostics](experiment_suite/evaluation/baf/clustering_extended_v2/README.md)
+[Extended clustering diagnostics](../results/clustering_extended_v2/README.md)

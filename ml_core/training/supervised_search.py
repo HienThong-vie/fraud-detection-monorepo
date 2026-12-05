@@ -25,7 +25,8 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler, OneHotEncoder, FunctionTransformer
 from supervised_support import native_frame
 
-ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
 FILES={'baf':('base_model_data.csv.gz','fraud_bool'),'ieee':('ieee_model_data.csv.gz','isFraud'),
        'paysim':('paysim_model_data.csv.gz','isFraud'),'handbook':('handbook_model_data.csv.gz','TX_FRAUD'),
        **{k:('model_data.csv.gz','target') for k in ['sparkov','banksim','ulb','elliptic']}}
@@ -105,15 +106,14 @@ def plots(out,rows,test_y,test_scores,validation_scores,cal_y,cal_scores):
     figure.tight_layout();figure.savefig(out/'threshold_tradeoffs.png',dpi=160);plt.close(figure)
 
 def run(dataset,project=None,smoke=False,include_prior=False,plots_only=False):
-    directory=Path(project).resolve() if project else (ROOT/'pipelines'/dataset if (ROOT/'pipelines'/dataset).exists() else ROOT)
-    os.chdir(directory);sys.path.insert(0,str(directory/'src'))
-    filename,target=FILES[dataset];prepared=directory/'preprocessed_df'/filename
-    if not prepared.exists():
-        prepared=directory/'.local_datasets'/dataset/'prepared'/filename
-    out=directory/'outputs'/('supervised_search_smoke' if smoke else 'supervised_search_v1')
+    # --project-root may point at another project folder with the same layout as projects/<dataset>/
+    directory=Path(project).resolve() if project else paths.project(dataset)
+    os.chdir(directory);sys.path.insert(0,str(directory/'models'))
+    filename,target=FILES[dataset];prepared=directory/'data'/'prepared'/filename
+    out=directory/'results'/('supervised_search_smoke' if smoke else 'supervised_search_v1')
     out.mkdir(parents=True,exist_ok=True)
     frame=pd.read_csv(prepared)
-    previous=joblib.load(directory/'artifacts/production_model.joblib')
+    previous=joblib.load(directory/'models'/'checkpoints'/'production_model.joblib')
     columns=previous['feature_columns']
     train=frame[frame._split=='train'];val=frame[frame._split=='validation'];test=frame[frame._split=='test']
     if smoke:

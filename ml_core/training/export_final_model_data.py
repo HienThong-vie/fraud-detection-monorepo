@@ -15,9 +15,9 @@ Before writing, the script checks that (1) the row and fraud counts equal ``repo
 engineered features rebuilt from the CSV columns equal the frozen v4 training frame exactly.
 The 34 engineered features are not stored: ``reproduce_from_prepared.py`` rebuilds them with ``baf_features``.
 
-Usage (from ``experiment_suite/``, with the raw ``Base.csv`` in ``dataset/baf/``)::
+Usage (from the repository root, with the raw ``Base.csv`` in ``projects/baf/data/raw/``)::
 
-    python training_model/export_final_model_data.py
+    python ml_core/training/export_final_model_data.py
 
 """
 import argparse
@@ -29,17 +29,18 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'pipelines' / 'baf' / 'src'))
-sys.path.insert(0, str(ROOT / 'training_model'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
+sys.path.insert(0, str(paths.models('baf')))
+sys.path.insert(0, str(paths.TRAINING))
 
 from priority_data import bound, prepare as prepare_partitions  # noqa: E402  (same sampling as training)
 import upgrade_data  # noqa: E402  (v4 feature frame used to train and test the final model)
 from upgrade_support import baf_features  # noqa: E402
 
 PROTECTED = ['customer_age', 'income', 'employment_status']
-EXPERIMENT = ROOT / 'evaluation' / 'baf' / 'feature_policy_v4'
-OLD_DICTIONARY = ROOT / 'final_model_data' / 'Base_v4_final_model_data_dictionary.csv'
+EXPERIMENT = paths.results('baf') / 'feature_policy_v4'
+OLD_DICTIONARY = paths.final_data('baf') / 'Base_v4_final_model_data_dictionary.csv'
 SPLIT_MEANING = 'Frozen v4 partition: train (months 0-3), calibration (month 4), selection (month 5), test (months 6-7).'
 
 
@@ -51,7 +52,7 @@ def raw_partitions(raw_csv):
     """
     from ai4cyber.config import TrainingConfig
     from ai4cyber.data import load_baf_csv, make_temporal_data, replace_missing_sentinels
-    config = json.loads((ROOT / 'pipelines' / 'baf' / 'configs' / 'training.json').read_text())
+    config = json.loads(paths.training_config('baf').read_text())
     # Same overrides as priority_data.prepare('baf'): train months 0-3 capped at 500,000 rows,
     # months 4 and 5 kept whole here and sampled below with seeds 46 and 47.
     config.update(train_months=[0, 1, 2, 3], validation_months=[4, 5], max_train_rows=500000,
@@ -72,8 +73,8 @@ def raw_partitions(raw_csv):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--raw', type=Path, default=ROOT / 'dataset' / 'baf' / 'Base.csv')
-    parser.add_argument('--out', type=Path, default=ROOT / 'final_model_data')
+    parser.add_argument('--raw', type=Path, default=paths.raw_data('baf') / 'Base.csv')
+    parser.add_argument('--out', type=Path, default=paths.final_data('baf'))
     args = parser.parse_args()
     if (args.out / 'Base_v4_final_model_data.csv').exists():
         raise FileExistsError('Preserving existing export; choose a new --out directory.')

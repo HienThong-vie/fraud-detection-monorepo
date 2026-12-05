@@ -7,7 +7,7 @@ from ai4cyber.data import (
     make_temporal_data,
     replace_missing_sentinels,
 )
-from scripts.make_demo_data import make_frame
+from make_demo_data import make_frame
 
 
 def test_missing_sentinels_are_profiled_and_cleaned_selectively():

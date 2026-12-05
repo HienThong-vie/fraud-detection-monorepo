@@ -9,8 +9,9 @@ import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'training_model'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # ml_core/, where paths.py lives
+import paths  # noqa: E402
+sys.path.insert(0, str(paths.TRAINING))
 from clustering import choose_candidate, feature_columns, interpret
 from priority_data import prepare
 
@@ -18,7 +19,7 @@ from priority_data import prepare
 def verify(dataset):
     """Reload the saved clustering pipeline and check that k, cluster assignments and fraud-rate tables are
     reproduced."""
-    folder = ROOT / 'evaluation' / dataset / 'clustering_v1'
+    folder = paths.results(dataset) / 'clustering_v1'
     report = json.loads((folder / 'report.json').read_text())
     bundle = joblib.load(folder / 'clustering.joblib')
     frame, metadata = prepare(dataset)

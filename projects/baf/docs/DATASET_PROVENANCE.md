@@ -19,7 +19,7 @@ dataset distribution. Feedzai's GitHub repository contains a separate Apache 2.0
 code; it must not be substituted for the dataset licence. The checked fields are preserved in
 `docs/kaggle_dataset_metadata.json`.
 
-Raw CSV files are not redistributed in this repository. `outputs/profiling/profile_manifest.json`
+Raw CSV files are not redistributed in this repository. `results/legacy/profiling/profile_manifest.json`
 records the SHA-256 digest, byte size, schema, dtypes, missing-code counts, and profile for every local
 BAF file used in the experiment.
 
