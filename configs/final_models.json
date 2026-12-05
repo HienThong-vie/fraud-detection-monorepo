@@ -1,0 +1,378 @@
+{
+  "selection": "Existing chronological-validation winners only; no test-based re-selection.",
+  "headline_budget": 0.05,
+  "secondary_budget": 0.01,
+  "policy": "point",
+  "review_capacity": null,
+  "test_interpretation": "Previously inspected test periods; exploratory, not fresh holdouts.",
+  "datasets": {
+    "baf": {
+      "model": "catboost",
+      "experiment": "feature_policy_v4",
+      "variant": "features_setting0_windowNone",
+      "checkpoint": "projects/baf/results/feature_policy_v4/champion.joblib",
+      "checkpoint_sha256": "6655ca84af79c1a6bbdf8b5a61e5fd8178320476ef257c34da7b4f1f8a2927a3",
+      "operating_points": {
+        "0.05": {
+          "threshold": 0.30083088096800004,
+          "test_metrics": {
+            "precision": 0.16886171213546566,
+            "recall": 0.5113960113960114,
+            "f1": 0.25388967468175394,
+            "pr_auc": 0.21266755368540877,
+            "roc_auc": 0.9065731011550314,
+            "fpr": 0.03584323907663597,
+            "accuracy": 0.9578,
+            "tn": 47531,
+            "fp": 1767,
+            "fn": 343,
+            "tp": 359,
+            "alert_rate": 0.04252
+          }
+        },
+        "0.01": {
+          "threshold": 0.5675263474840001,
+          "test_metrics": {
+            "precision": 0.33406113537117904,
+            "recall": 0.21794871794871795,
+            "f1": 0.2637931034482759,
+            "pr_auc": 0.21266755368540877,
+            "roc_auc": 0.9065731011550314,
+            "fpr": 0.006186863564444805,
+            "accuracy": 0.98292,
+            "tn": 48993,
+            "fp": 305,
+            "fn": 549,
+            "tp": 153,
+            "alert_rate": 0.00916
+          }
+        }
+      },
+      "validation_ap": 0.18195829702882713,
+      "selection_score": 0.2148855841119154,
+      "score_name": "fit_balance_score",
+      "offline_only": false
+    },
+    "ieee": {
+      "model": "xgboost",
+      "experiment": "feature_policy_v4",
+      "variant": "features_setting1_windowNone",
+      "checkpoint": "projects/ieee/results/feature_policy_v4/champion.joblib",
+      "checkpoint_sha256": "d1d6c5e52d98795f921b855d5556691e6c58686369a30bdfdb9e0445f35bcfa8",
+      "operating_points": {
+        "0.05": {
+          "threshold": 0.26343837380400004,
+          "test_metrics": {
+            "precision": 0.2881999367288833,
+            "recall": 0.6544540229885057,
+            "f1": 0.4001757083241818,
+            "pr_auc": 0.5235018880818209,
+            "roc_auc": 0.9027650937986768,
+            "fpr": 0.05827807708246995,
+            "accuracy": 0.931725,
+            "tn": 36358,
+            "fp": 2250,
+            "fn": 481,
+            "tp": 911,
+            "alert_rate": 0.079025
+          }
+        },
+        "0.01": {
+          "threshold": 0.5323326587680001,
+          "test_metrics": {
+            "precision": 0.5362318840579711,
+            "recall": 0.45186781609195403,
+            "f1": 0.4904483430799221,
+            "pr_auc": 0.5235018880818209,
+            "roc_auc": 0.9027650937986768,
+            "fpr": 0.014090343970161625,
+            "accuracy": 0.967325,
+            "tn": 38064,
+            "fp": 544,
+            "fn": 763,
+            "tp": 629,
+            "alert_rate": 0.029325
+          }
+        }
+      },
+      "validation_ap": 0.5028577990285661,
+      "selection_score": 0.42588510315936434,
+      "score_name": "fit_balance_score",
+      "offline_only": false
+    },
+    "paysim": {
+      "model": "random_forest",
+      "experiment": "feature_policy_v4",
+      "variant": "features_setting1_windowNone",
+      "checkpoint": "projects/paysim/results/feature_policy_v4/champion.joblib",
+      "checkpoint_sha256": "ea67b343f9ad118ab5f120f380db67dad8e2b9bef8a99c0b9496f1254fc797ef",
+      "operating_points": {
+        "0.05": {
+          "threshold": 0.004092325896000001,
+          "test_metrics": {
+            "precision": 0.10185860058309038,
+            "recall": 0.8355754857997011,
+            "f1": 0.18158193925613123,
+            "pr_auc": 0.5260737558816952,
+            "roc_auc": 0.9427099463769935,
+            "fpr": 0.09991688796091706,
+            "accuracy": 0.89922,
+            "tn": 44402,
+            "fp": 4929,
+            "fn": 110,
+            "tp": 559,
+            "alert_rate": 0.10976
+          }
+        },
+        "0.01": {
+          "threshold": 0.05660013187000001,
+          "test_metrics": {
+            "precision": 0.5132013201320133,
+            "recall": 0.4648729446935725,
+            "f1": 0.4878431372549019,
+            "pr_auc": 0.5260737558816952,
+            "roc_auc": 0.9427099463769935,
+            "fpr": 0.005980012568162008,
+            "accuracy": 0.98694,
+            "tn": 49036,
+            "fp": 295,
+            "fn": 358,
+            "tp": 311,
+            "alert_rate": 0.01212
+          }
+        }
+      },
+      "validation_ap": 0.5147888678783387,
+      "selection_score": 0.4889963712624732,
+      "score_name": "fit_balance_score",
+      "offline_only": false
+    },
+    "sparkov": {
+      "model": "catboost",
+      "experiment": "fit_balance_v3",
+      "variant": "v2_incumbent_d6_SqrtBalanced",
+      "checkpoint": "projects/sparkov/results/fit_balance_v3/champion.joblib",
+      "checkpoint_sha256": "f4e13f1757bb24b7c71be80eff995dfad875ae99605345713e039b80a6365532",
+      "operating_points": {
+        "0.05": {
+          "threshold": 0.022885146267000004,
+          "test_metrics": {
+            "precision": 0.07134767836919592,
+            "recall": 0.9792746113989638,
+            "f1": 0.1330049261083744,
+            "pr_auc": 0.8859032276537977,
+            "roc_auc": 0.993916621787041,
+            "fpr": 0.049390647900897464,
+            "accuracy": 0.95072,
+            "tn": 47347,
+            "fp": 2460,
+            "fn": 4,
+            "tp": 189
+          }
+        },
+        "0.01": {
+          "threshold": 0.11667716699300001,
+          "test_metrics": {
+            "precision": 0.2545201668984701,
+            "recall": 0.9481865284974094,
+            "f1": 0.4013157894736842,
+            "pr_auc": 0.8859032276537977,
+            "roc_auc": 0.993916621787041,
+            "fpr": 0.01076153954263457,
+            "accuracy": 0.98908,
+            "tn": 49271,
+            "fp": 536,
+            "fn": 10,
+            "tp": 183
+          }
+        }
+      },
+      "validation_ap": 0.9325750909090559,
+      "selection_score": 0.9185282357056799,
+      "score_name": "fit_balance_score",
+      "offline_only": false
+    },
+    "banksim": {
+      "model": "catboost",
+      "experiment": "priority_search_v2",
+      "variant": "d4_None",
+      "checkpoint": "projects/banksim/results/priority_search_v2/champion.joblib",
+      "checkpoint_sha256": "0c54a822f4272513b5570c581e136449bbf1f8a4013a2d9aed0735e51c15d56c",
+      "operating_points": {
+        "0.05": {
+          "threshold": 0.009907873289000002,
+          "test_metrics": {
+            "precision": 0.1648850016196955,
+            "recall": 0.9425925925925925,
+            "f1": 0.2806727322856355,
+            "pr_auc": 0.8025555986885374,
+            "roc_auc": 0.9911152858276797,
+            "fpr": 0.052122927618277394,
+            "accuracy": 0.94782,
+            "tn": 46882,
+            "fp": 2578,
+            "fn": 31,
+            "tp": 509
+          }
+        },
+        "0.01": {
+          "threshold": 0.07156733682700002,
+          "test_metrics": {
+            "precision": 0.5154028436018957,
+            "recall": 0.8055555555555556,
+            "f1": 0.6286127167630058,
+            "pr_auc": 0.8025555986885374,
+            "roc_auc": 0.9911152858276797,
+            "fpr": 0.00826930853214719,
+            "accuracy": 0.98972,
+            "tn": 49051,
+            "fp": 409,
+            "fn": 105,
+            "tp": 435
+          }
+        }
+      },
+      "validation_ap": 0.8186595594729392,
+      "selection_score": 0.8341802041517761,
+      "score_name": "selection_utility",
+      "offline_only": false
+    },
+    "ulb": {
+      "model": "xgboost",
+      "experiment": "fit_balance_v3",
+      "variant": "d3_child60_earlystop",
+      "checkpoint": "projects/ulb/results/fit_balance_v3/champion.joblib",
+      "checkpoint_sha256": "21fc9d21f97716aa24f0c294e86f2f6242e52e29701dcd7f4052d7d011dd29f0",
+      "operating_points": {
+        "0.05": {
+          "threshold": 0.39890104532200005,
+          "test_metrics": {
+            "precision": 0.027830188679245284,
+            "recall": 0.8939393939393939,
+            "f1": 0.053979871912168347,
+            "pr_auc": 0.7643761153367826,
+            "roc_auc": 0.9796411566297817,
+            "fpr": 0.041274482316657986,
+            "accuracy": 0.95864,
+            "tn": 47873,
+            "fp": 2061,
+            "fn": 7,
+            "tp": 59
+          }
+        },
+        "0.01": {
+          "threshold": 0.49489331245400003,
+          "test_metrics": {
+            "precision": 0.11715481171548117,
+            "recall": 0.8484848484848485,
+            "f1": 0.2058823529411765,
+            "pr_auc": 0.7643761153367826,
+            "roc_auc": 0.9796411566297817,
+            "fpr": 0.008451155525293387,
+            "accuracy": 0.99136,
+            "tn": 49512,
+            "fp": 422,
+            "fn": 10,
+            "tp": 56
+          }
+        }
+      },
+      "validation_ap": 0.7628978105469034,
+      "selection_score": 0.7862911839507511,
+      "score_name": "fit_balance_score",
+      "offline_only": false
+    },
+    "elliptic": {
+      "model": "xgboost",
+      "experiment": "feature_policy_v4",
+      "variant": "v3_incumbent_v2_incumbent_d3_weightpower0_recent_steps20plus",
+      "checkpoint": "projects/elliptic/results/feature_policy_v4/champion.joblib",
+      "checkpoint_sha256": "010494ec8e74205e4e8da0464b27e9e532b742a85f7f428eb1286b18e3221f8f",
+      "operating_points": {
+        "0.05": {
+          "threshold": 0.10103442519900001,
+          "test_metrics": {
+            "precision": 0.2702702702702703,
+            "recall": 0.5147058823529411,
+            "f1": 0.35443037974683544,
+            "pr_auc": 0.5332713782584427,
+            "roc_auc": 0.8032185066603422,
+            "fpr": 0.0672358591248666,
+            "accuracy": 0.9134713267729895,
+            "tn": 7866,
+            "fp": 567,
+            "fn": 198,
+            "tp": 210,
+            "alert_rate": 0.08788598574821853
+          }
+        },
+        "0.01": {
+          "threshold": 0.39253830909700005,
+          "test_metrics": {
+            "precision": 0.6577181208053692,
+            "recall": 0.4803921568627451,
+            "f1": 0.5552407932011332,
+            "pr_auc": 0.5332713782584427,
+            "roc_auc": 0.8032185066603422,
+            "fpr": 0.012095339736748489,
+            "accuracy": 0.9644836556950571,
+            "tn": 8331,
+            "fp": 102,
+            "fn": 212,
+            "tp": 196,
+            "alert_rate": 0.03370659427666554
+          }
+        }
+      },
+      "validation_ap": 0.904858397215856,
+      "selection_score": 0.8568349067604368,
+      "score_name": "fit_balance_score",
+      "offline_only": true
+    },
+    "handbook": {
+      "model": "random_forest",
+      "experiment": "priority_search_v2",
+      "variant": "d10_leaf20",
+      "checkpoint": "projects/handbook/results/priority_search_v2/champion.joblib",
+      "checkpoint_sha256": "ec150d98357dcf05c1342028d167116dd645e75f4003ece4ae0784c84bf82c4b",
+      "operating_points": {
+        "0.05": {
+          "threshold": 0.23721813314300003,
+          "test_metrics": {
+            "precision": 0.16559633027522935,
+            "recall": 0.8058035714285714,
+            "f1": 0.2747336377473364,
+            "pr_auc": 0.7698593172666357,
+            "roc_auc": 0.9079719915442364,
+            "fpr": 0.03670891185017759,
+            "accuracy": 0.96188,
+            "tn": 47733,
+            "fp": 1819,
+            "fn": 87,
+            "tp": 361
+          }
+        },
+        "0.01": {
+          "threshold": 0.38666161620100004,
+          "test_metrics": {
+            "precision": 0.4212410501193317,
+            "recall": 0.7879464285714286,
+            "f1": 0.5489891135303265,
+            "pr_auc": 0.7698593172666357,
+            "roc_auc": 0.9079719915442364,
+            "fpr": 0.009787697772037456,
+            "accuracy": 0.9884,
+            "tn": 49067,
+            "fp": 485,
+            "fn": 95,
+            "tp": 353
+          }
+        }
+      },
+      "validation_ap": 0.7645708146042337,
+      "selection_score": 0.7656695925687225,
+      "score_name": "selection_utility",
+      "offline_only": false
+    }
+  }
+}
